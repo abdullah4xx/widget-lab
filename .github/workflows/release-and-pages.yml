@@ -1,4 +1,4 @@
-name: Build, Release APK & Deploy GitHub Pages
+name: Build APK, Release & Deploy Pages
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional tag for manual release (e.g. v1.0.0)"
+        description: "Release tag (e.g. v1.0.0)"
         required: false
-        default: "v1.0.0"
+        default: "latest"
 
 permissions:
   contents: write
@@ -17,12 +17,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages-and-release"
+  group: "widgetlab-ci"
   cancel-in-progress: false
 
 jobs:
   deploy-pages:
-    if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -31,8 +31,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Pages
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload docs artifact
         uses: actions/upload-pages-artifact@v3
@@ -44,7 +46,6 @@ jobs:
         uses: actions/deploy-pages@v4
 
   build-and-release:
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -56,39 +57,75 @@ jobs:
           java-version: "17"
           distribution: "temurin"
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platforms;android-37.0" "build-tools;36.0.0" || true
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure debug keystore exists
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
 
       - name: Ensure gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build APK
+      - name: Build Android APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
-      - name: Prepare release asset
+      - name: Prepare APK asset
         id: prep
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            TAG="${{ github.event.inputs.release_tag }}"
-          else
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF_NAME}"
+            NAME="Widget Lab ${TAG}"
+            IS_LATEST="true"
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ github.event.inputs.release_tag }}" ]]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+            NAME="Widget Lab ${TAG}"
+            IS_LATEST="true"
+          else
+            TAG="v1.0.${{ github.run_number }}"
+            NAME="Widget Lab ${TAG}"
+            IS_LATEST="true"
           fi
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/WidgetLab-${TAG}.apk"
+          APK_FILE="dist/WidgetLab-${TAG}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "${APK_FILE}"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "apk=dist/WidgetLab-${TAG}.apk" >> "$GITHUB_OUTPUT"
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk=${APK_FILE}" >> "$GITHUB_OUTPUT"
+          echo "latest=${IS_LATEST}" >> "$GITHUB_OUTPUT"
 
-      - name: Create GitHub Release
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.prep.outputs.tag }}
-          name: "Widget Lab ${{ steps.prep.outputs.tag }}"
+          name: ${{ steps.prep.outputs.name }}
+          make_latest: ${{ steps.prep.outputs.latest }}
+          generate_release_notes: true
           body: |
-            إصدار **Widget Lab** (${{ steps.prep.outputs.tag }}).
-            - نظام ألوان هادئ بالأسود والأبيض والرمادي المحايد.
-            - أيقونة مربعات هندسية بسيطة بحواف مدوّرة خفيفة.
-            - دعم كامل للودجت الحقيقية على أندرويد 12+ ومعاينة حية لثعبان مساهمات GitHub.
-            - برومبت مختصر يحدد اللغات وصيغة `widget-spec v1` فقط.
+            ### Widget Lab — Android APK
+            - ملف التثبيت المباشر مرفق بالأسفل (`${{ steps.prep.outputs.apk }}`).
+            - يتطلب Android 7.0 (API 24) أو أحدث.
+            - تصميم هادئ بألوان الأسود والأبيض والرمادي المحايد، مع دعم ودجت الشاشة الرئيسية الحقيقية.
           files: ${{ steps.prep.outputs.apk }}
           draft: false
           prerelease: false
