@@ -25,20 +25,20 @@
       <rect x="9" y="9" width="26" height="17" rx="5.5" fill="#F2F4F3"/>
       <rect x="13.5" y="14" width="11" height="2.4" rx="1.2" fill="#0B0C0D" opacity="0.88"/>
       <rect x="13.5" y="18.6" width="17" height="2.2" rx="1.1" fill="#0B0C0D" opacity="0.32"/>
-      <rect x="39" y="9" width="12" height="17" rx="5" fill="#C5F36A"/>
+      <rect x="39" y="9" width="12" height="17" rx="5" fill="#7AA2F7"/>
       <circle cx="45" cy="17.5" r="2.6" fill="#0B0C0D"/>
       <rect x="9" y="30" width="17" height="21" rx="5.5" fill="#222627" stroke="#292E2D" stroke-width="1"/>
       <circle cx="15" cy="37" r="1.7" fill="#A1AAA6"/>
       <circle cx="20" cy="37" r="1.7" fill="#69716D"/>
-      <circle cx="15" cy="42" r="1.7" fill="#C5F36A"/>
+      <circle cx="15" cy="42" r="1.7" fill="#7AA2F7"/>
       <circle cx="20" cy="42" r="1.7" fill="#A1AAA6"/>
       <rect x="30" y="30" width="21" height="21" rx="5.5" fill="#1B1E1F" stroke="#292E2D" stroke-width="1"/>
-      <path d="M34.5 43.5 L38.5 39.5 L42 42 L46.5 36.5" fill="none" stroke="#C5F36A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="46.5" cy="36.5" r="2" fill="#C5F36A"/>
+      <path d="M34.5 43.5 L38.5 39.5 L42 42 L46.5 36.5" fill="none" stroke="#7AA2F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="46.5" cy="36.5" r="2" fill="#7AA2F7"/>
 
       <!-- Version Pill -->
       <rect x="78" y="14" width="166" height="32" rx="16" fill="#1B1E1F" stroke="#292E2D" stroke-width="1.2"/>
-      <circle cx="96" cy="30" r="4" fill="#C5F36A"/>
+      <circle cx="96" cy="30" r="4" fill="#7AA2F7"/>
       <text x="109" y="34" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12.5" font-weight="600" fill="#F2F4F3">widget-spec v1</text>
 
       <!-- Display Title -->
@@ -49,7 +49,7 @@
       <!-- Capability Chips (Strictly Ground-Truth) -->
       <g transform="translate(0, 224)">
         <rect x="0" y="0" width="128" height="32" rx="9" fill="#1B1E1F" stroke="#292E2D"/>
-        <text x="14" y="20" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#C5F36A">8 Layer Types</text>
+        <text x="14" y="20" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#7AA2F7">8 Layer Types</text>
 
         <rect x="138" y="0" width="142" height="32" rx="9" fill="#1B1E1F" stroke="#292E2D"/>
         <text x="152" y="20" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#F2F4F3">AppWidgetProvider</text>
@@ -64,11 +64,11 @@
       <!-- Spec Panel Backplate -->
       <rect x="0" y="18" width="248" height="240" rx="16" fill="#141617" stroke="#292E2D" stroke-width="1.5"/>
       <rect x="16" y="34" width="68" height="20" rx="6" fill="#222627"/>
-      <text x="26" y="48" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10.5" fill="#C5F36A">.widget.json</text>
+      <text x="26" y="48" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10.5" fill="#7AA2F7">.widget.json</text>
       <text x="16" y="82" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#69716D">{</text>
       <text x="28" y="102" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#A1AAA6">"format": "widget-spec",</text>
       <text x="28" y="122" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#A1AAA6">"size": { "cols": 4, "rows": 2 },</text>
-      <text x="28" y="142" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#C5F36A">"onTap": "refresh",</text>
+      <text x="28" y="142" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#7AA2F7">"onTap": "refresh",</text>
       <text x="28" y="162" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#F2F4F3">"layers": [</text>
       <text x="42" y="182" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#A1AAA6">{ "type": "grid" },</text>
       <text x="42" y="202" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#FF7777">{ "type": "snake" }</text>
@@ -77,16 +77,16 @@
 
       <!-- Connector Bus -->
       <path d="M248 138 L296 138" stroke="#292E2D" stroke-width="2" stroke-dasharray="4 4"/>
-      <circle cx="272" cy="138" r="5" fill="#C5F36A"/>
+      <circle cx="272" cy="138" r="5" fill="#7AA2F7"/>
 
       <!-- Rendered Android Widget Preview -->
       <g transform="translate(296, 26)">
-        <rect x="0" y="0" width="258" height="156" rx="22" fill="#1B1E1F" stroke="#C5F36A" stroke-opacity="0.45" stroke-width="1.5"/>
+        <rect x="0" y="0" width="258" height="156" rx="22" fill="#1B1E1F" stroke="#7AA2F7" stroke-opacity="0.45" stroke-width="1.5"/>
         <!-- Corner studio handles -->
-        <rect x="-3" y="-3" width="6" height="6" rx="1.5" fill="#C5F36A"/>
-        <rect x="255" y="-3" width="6" height="6" rx="1.5" fill="#C5F36A"/>
-        <rect x="-3" y="153" width="6" height="6" rx="1.5" fill="#C5F36A"/>
-        <rect x="255" y="153" width="6" height="6" rx="1.5" fill="#C5F36A"/>
+        <rect x="-3" y="-3" width="6" height="6" rx="1.5" fill="#7AA2F7"/>
+        <rect x="255" y="-3" width="6" height="6" rx="1.5" fill="#7AA2F7"/>
+        <rect x="-3" y="153" width="6" height="6" rx="1.5" fill="#7AA2F7"/>
+        <rect x="255" y="153" width="6" height="6" rx="1.5" fill="#7AA2F7"/>
 
         <!-- Widget Header -->
         <circle cx="28" cy="27" r="7" fill="#F2F4F3"/>
@@ -168,7 +168,7 @@
       <g transform="translate(296, 198)">
         <rect x="0" y="0" width="122" height="74" rx="16" fill="#222627" stroke="#292E2D"/>
         <circle cx="34" cy="37" r="18" fill="none" stroke="#292E2D" stroke-width="3"/>
-        <path d="M34 19 A18 18 0 1 1 19 47" fill="none" stroke="#C5F36A" stroke-width="3" stroke-linecap="round"/>
+        <path d="M34 19 A18 18 0 1 1 19 47" fill="none" stroke="#7AA2F7" stroke-width="3" stroke-linecap="round"/>
         <text x="64" y="34" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" fill="#F2F4F3">84%</text>
         <text x="64" y="51" font-family="Inter, sans-serif" font-size="10.5" fill="#A1AAA6">battery</text>
       </g>
@@ -177,7 +177,7 @@
       <g transform="translate(430, 198)">
         <rect x="0" y="0" width="124" height="74" rx="16" fill="#141617" stroke="#292E2D"/>
         <text x="14" y="29" font-family="'JetBrains Mono', monospace" font-size="10" fill="#A1AAA6">BINDER IPC</text>
-        <text x="14" y="50" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" fill="#C5F36A">RGB_565</text>
+        <text x="14" y="50" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" fill="#7AA2F7">RGB_565</text>
       </g>
     </g>
   </g>
