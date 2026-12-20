@@ -30,8 +30,6 @@ jobs:
         id: pages
         continue-on-error: true
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Explain Pages requirement if setup failed
         if: steps.pages.outcome == 'failure'
