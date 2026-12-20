@@ -1,0 +1,6 @@
+{
+  "name": "Widget Lab",
+  "description": "Personal Android studio for importing, validating, editing, and pinning live animated home-screen widgets from declarative JSON specs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

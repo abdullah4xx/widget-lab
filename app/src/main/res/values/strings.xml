@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Widget Lab</string>
+    <string name="widget_provider_label">ودجت Widget Lab المتحرك</string>
+    <string name="widget_provider_description">يعرض أي ودجت مستورد (مثل ستريك وثعبان GitHub) بحركة حية وبيانات محدثة.</string>
+    <string name="widget_config_title">اختيار ودجت للشاشة الرئيسية</string>
+    <string name="widget_placeholder_text">افتح Widget Lab لاختيار ودجت</string>
+    <string name="widget_image_desc">إطار ودجت Widget Lab</string>
+</resources>
