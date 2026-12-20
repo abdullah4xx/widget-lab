@@ -28,6 +28,7 @@ import java.util.UUID
  * Matches Section 5.4 & Section 12 (no Room overhead, strictly app-private storage).
  */
 class WidgetRepository(private val context: Context) {
+    private val logLock = Any()
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val widgetsDir = File(context.filesDir, "widgets").apply { mkdirs() }
     private val dataDir = File(context.filesDir, "data").apply { mkdirs() }
@@ -217,9 +218,11 @@ class WidgetRepository(private val context: Context) {
         updateMetaTimestamp(dir, displayName, now, isBuiltIn)
         if (assets.isNotEmpty()) {
             val assetsRoot = File(dir, "assets").apply { mkdirs() }
+            val canonicalRoot = assetsRoot.canonicalPath + File.separator
             for ((rel, bytes) in assets) {
                 val cleanRel = rel.removePrefix("assets/")
                 val outFile = File(assetsRoot, cleanRel)
+                if (!outFile.canonicalPath.startsWith(canonicalRoot)) continue
                 outFile.parentFile?.mkdirs()
                 outFile.writeBytes(bytes)
             }
@@ -243,8 +246,8 @@ class WidgetRepository(private val context: Context) {
         maxFps = prefs.getInt(KEY_MAX_FPS, 4).coerceIn(1, 30),
         resolutionScale = prefs.getFloat(KEY_RES_SCALE, 1.0f).coerceIn(0.35f, 1.0f),
         safetyFactor = prefs.getFloat(KEY_SAFETY, 0.55f).coerceIn(0.2f, 0.9f),
-        themeMode = ThemeMode.fromWire(prefs.getString(KEY_THEME_MODE, ThemeMode.DARK.wire)),
-        useDynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, false),
+        themeMode = ThemeMode.DARK,
+        useDynamicColor = false,
     )
 
     fun saveSettings(settings: AppSettings) {
@@ -255,8 +258,8 @@ class WidgetRepository(private val context: Context) {
             .putInt(KEY_MAX_FPS, settings.maxFps.coerceIn(1, 30))
             .putFloat(KEY_RES_SCALE, settings.resolutionScale.coerceIn(0.35f, 1.0f))
             .putFloat(KEY_SAFETY, settings.safetyFactor.coerceIn(0.2f, 0.9f))
-            .putString(KEY_THEME_MODE, settings.themeMode.wire)
-            .putBoolean(KEY_DYNAMIC_COLOR, settings.useDynamicColor)
+            .putString(KEY_THEME_MODE, ThemeMode.DARK.wire)
+            .putBoolean(KEY_DYNAMIC_COLOR, false)
             .apply()
         appendLog("INFO", "تم تحديث الإعدادات (GitHub: ${settings.githubUser.ifBlank { "غير محدد" }}، إطارات: ${settings.maxFrames}).")
     }
@@ -372,21 +375,25 @@ class WidgetRepository(private val context: Context) {
             "WARN" -> Log.w(LOG_TAG, message)
             else -> Log.i(LOG_TAG, message)
         }
-        val current = loadLogs().toMutableList()
-        current.add(0, DiagnosticLogEntry(System.currentTimeMillis(), level, message))
-        val trimmed = current.take(MAX_LOG_ENTRIES)
-        val arr = JSONArray()
-        for (entry in trimmed) {
-            arr.put(JSONObject().apply {
-                put("t", entry.timestampMillis)
-                put("l", entry.level)
-                put("m", entry.message)
-            })
+        synchronized(logLock) {
+            val current = loadLogsLocked().toMutableList()
+            current.add(0, DiagnosticLogEntry(System.currentTimeMillis(), level, message))
+            val trimmed = current.take(MAX_LOG_ENTRIES)
+            val arr = JSONArray()
+            for (entry in trimmed) {
+                arr.put(JSONObject().apply {
+                    put("t", entry.timestampMillis)
+                    put("l", entry.level)
+                    put("m", entry.message)
+                })
+            }
+            prefs.edit().putString(KEY_LOGS, arr.toString()).apply()
         }
-        prefs.edit().putString(KEY_LOGS, arr.toString()).apply()
     }
 
-    fun loadLogs(): List<DiagnosticLogEntry> {
+    fun loadLogs(): List<DiagnosticLogEntry> = synchronized(logLock) { loadLogsLocked() }
+
+    private fun loadLogsLocked(): List<DiagnosticLogEntry> {
         val raw = prefs.getString(KEY_LOGS, null) ?: return emptyList()
         return try {
             val arr = JSONArray(raw)
@@ -404,7 +411,9 @@ class WidgetRepository(private val context: Context) {
     }
 
     fun clearLogs() {
-        prefs.edit().remove(KEY_LOGS).apply()
+        synchronized(logLock) {
+            prefs.edit().remove(KEY_LOGS).apply()
+        }
     }
 
     fun collectDeviceMetrics(): DeviceMetrics {

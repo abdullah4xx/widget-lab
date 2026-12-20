@@ -2,12 +2,14 @@ package com.example.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,14 +22,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,24 +37,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.MainActivity
 import com.example.WidgetLabApp
+import com.example.ui.components.WidgetThumbnailPreview
+import com.example.ui.design.colors.ObsidianColors
+import com.example.ui.design.components.BadgeTone
+import com.example.ui.design.components.ObsidianEmptyState
+import com.example.ui.design.components.ObsidianSectionHeader
+import com.example.ui.design.components.ObsidianStatusBadge
+import com.example.ui.design.shapes.ObsidianShapes
+import com.example.ui.design.spacing.ObsidianSpacing
+import com.example.ui.design.typography.ObsidianTypography
 import com.example.ui.theme.WidgetLabTheme
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Widget configuration & reconfiguration activity shown when placing/editing a home screen widget (F5).
+ * Widget configuration & reconfiguration activity styled with Obsidian Creative Studio.
  */
 class WidgetConfigActivity : ComponentActivity() {
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+        )
         setResult(RESULT_CANCELED)
 
         appWidgetId = intent?.extras?.getInt(
@@ -67,81 +79,100 @@ class WidgetConfigActivity : ComponentActivity() {
         }
 
         val app = application as WidgetLabApp
-        val settings = app.repository.loadSettings()
         val widgets = app.repository.loadAllWidgets()
+        val runtimeData = app.repository.buildRuntimeData()
         val currentBound = app.repository.getBoundWidgetId(appWidgetId)
 
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                WidgetLabTheme(
-                    themeMode = settings.themeMode,
-                    useDynamicColor = settings.useDynamicColor,
-                ) {
+                WidgetLabTheme {
                     Scaffold(
-                        containerColor = MaterialTheme.colorScheme.background,
+                        containerColor = ObsidianColors.MainBackground,
                         contentWindowInsets = WindowInsets.safeDrawing,
                     ) { innerPadding ->
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .background(ObsidianColors.MainBackground)
                                 .padding(innerPadding)
-                                .padding(horizontal = 20.dp, vertical = 16.dp),
+                                .padding(horizontal = ObsidianSpacing.md, vertical = ObsidianSpacing.md),
                         ) {
-                            Text(
-                                text = "اختر الودجت المعروض",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground,
+                            ObsidianSectionHeader(
+                                title = "اختر الودجت المعروض",
+                                subtitle = "ربط التصميم بوحدة الشاشة الرئيسية #$appWidgetId",
+                                badge = "#$appWidgetId",
                             )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = "سيتم ربط هذا الاختيار بالودجت #$appWidgetId على الشاشة الرئيسية.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(16.dp))
+                            Spacer(Modifier.height(ObsidianSpacing.md))
 
-                            LazyColumn(
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                contentPadding = PaddingValues(bottom = 24.dp),
-                            ) {
-                                items(widgets, key = { it.id }) { item ->
-                                    val isSelected = item.id == currentBound
-                                    Surface(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .border(
+                            if (widgets.isEmpty()) {
+                                ObsidianEmptyState(
+                                    icon = Icons.Outlined.Widgets,
+                                    title = "لا توجد ودجات محفوظة حالياً",
+                                    description = "افتح استوديو الودجات لاستيراد أو تجهيز أحد القوالب أولاً.",
+                                    actionLabel = "فتح الاستوديو",
+                                    onAction = {
+                                        startActivity(Intent(this@WidgetConfigActivity, MainActivity::class.java))
+                                        finish()
+                                    },
+                                )
+                            } else {
+                                LazyColumn(
+                                    verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm),
+                                    contentPadding = PaddingValues(bottom = ObsidianSpacing.xl),
+                                ) {
+                                    items(widgets, key = { it.id }) { item ->
+                                        val isSelected = item.id == currentBound
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(ObsidianShapes.card)
+                                                .clickable { selectWidgetAndFinish(app, item.id) },
+                                            shape = ObsidianShapes.card,
+                                            color = if (isSelected) ObsidianColors.SecondarySurface else ObsidianColors.PrimarySurface,
+                                            border = BorderStroke(
                                                 width = if (isSelected) 1.5.dp else 1.dp,
-                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                                shape = RoundedCornerShape(16.dp),
-                                            )
-                                            .clickable {
-                                                selectWidgetAndFinish(app, item.id)
-                                            },
-                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(16.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                color = if (isSelected) ObsidianColors.AccentBorder else ObsidianColors.Divider,
+                                            ),
                                         ) {
-                                            Icon(
-                                                imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.Widgets,
-                                                contentDescription = null,
-                                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = item.displayName,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
+                                            Row(
+                                                modifier = Modifier.padding(ObsidianSpacing.sm),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm),
+                                            ) {
+                                                WidgetThumbnailPreview(
+                                                    spec = item.spec,
+                                                    overrides = item.overrides,
+                                                    runtimeData = runtimeData,
+                                                    modifier = Modifier.width(104.dp),
                                                 )
-                                                Text(
-                                                    text = "${item.meta.cols}×${item.meta.rows} · ${item.meta.layerCount} طبقة · ${item.meta.paramCount} متغير",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.xxs),
+                                                ) {
+                                                    Text(
+                                                        text = item.displayName,
+                                                        style = ObsidianTypography.titleCompact,
+                                                        color = ObsidianColors.PrimaryText,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(ObsidianSpacing.xxs)) {
+                                                        ObsidianStatusBadge(
+                                                            text = "${item.meta.cols}×${item.meta.rows}",
+                                                            monospace = true,
+                                                        )
+                                                        if (isSelected) {
+                                                            ObsidianStatusBadge(
+                                                                text = "مرتبط حالياً",
+                                                                tone = BadgeTone.ACCENT,
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                Icon(
+                                                    imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.Widgets,
+                                                    contentDescription = null,
+                                                    tint = if (isSelected) ObsidianColors.Accent else ObsidianColors.MutedText,
                                                 )
                                             }
                                         }
@@ -161,7 +192,7 @@ class WidgetConfigActivity : ComponentActivity() {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         }
         setResult(RESULT_OK, resultValue)
-        CoroutineScope(Dispatchers.IO).launch {
+        app.appScope.launch {
             WidgetFrameUpdater.updateWidget(
                 context = applicationContext,
                 manager = AppWidgetManager.getInstance(applicationContext),

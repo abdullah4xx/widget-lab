@@ -115,7 +115,7 @@ object ExpressionResolver {
             val format = match.groupValues.getOrNull(2).orEmpty()
             val value = lookupBinding(path, data)
             if (format == "number" && value is Number) {
-                formatNumber(value.toLong())
+                formatNumber(value)
             } else {
                 value?.toString() ?: "—"
             }
@@ -161,8 +161,10 @@ object ExpressionResolver {
         else -> ""
     }
 
-    private fun formatNumber(n: Long): String =
-        java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(n)
+    private fun formatNumber(n: Number): String = when (n) {
+        is Float, is Double -> java.text.NumberFormat.getNumberInstance(java.util.Locale.US).format(n.toDouble())
+        else -> java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(n.toLong())
+    }
 
     /**
      * Merges user param overrides back into a copy of the spec JSON for export (F12).

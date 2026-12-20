@@ -29,6 +29,9 @@ object WidgetFrameUpdater {
     const val ACTION_REFRESH_WIDGET = "com.aistudio.widgetlab.krtmpx.ACTION_REFRESH_WIDGET"
     const val EXTRA_WIDGET_ID = "extra_app_widget_id"
 
+    private const val MAX_BINDER_STATIC_BYTES = 750_000L
+    private const val MAX_BINDER_TOTAL_BYTES = 780_000L
+
     fun updateAllActiveWidgets(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val component = ComponentName(context, WidgetLabProvider::class.java)
@@ -94,7 +97,6 @@ object WidgetFrameUpdater {
         var targetWPx = (wDp * dm.density * settings.resolutionScale).roundToInt().coerceIn(220, 960)
         var targetHPx = (hDp * dm.density * settings.resolutionScale).roundToInt().coerceIn(96, 720)
 
-        // Automatically step down resolution only if single frame exceeds reasonable Binder budget
         var budget = FrameBudget.calculate(
             screenW = dm.widthPixels,
             screenH = dm.heightPixels,
@@ -103,22 +105,31 @@ object WidgetFrameUpdater {
             safety = settings.safetyFactor.toDouble(),
             opaque = widget.spec.opaque,
         )
-        if (budget.maxFrames < 4 && widget.spec.animation.fps > 1) {
-            targetWPx = (targetWPx * 0.72f).roundToInt().coerceAtLeast(180)
-            targetHPx = (targetHPx * 0.72f).roundToInt().coerceAtLeast(110)
-            budget = FrameBudget.calculate(
-                screenW = dm.widthPixels,
-                screenH = dm.heightPixels,
-                widgetW = targetWPx,
-                widgetH = targetHPx,
-                safety = settings.safetyFactor.toDouble(),
-                opaque = widget.spec.opaque,
-            )
-        }
 
         val effectiveMaxFrames = minOf(settings.maxFrames, budget.maxFrames).coerceAtLeast(1)
         val effectiveFps = minOf(widget.spec.animation.fps, settings.maxFps).coerceAtLeast(1)
-        val frameCount = ExpressionResolver.computeFrameCount(widget.spec, effectiveMaxFrames, effectiveFps)
+        val requestedFrames = ExpressionResolver.computeFrameCount(widget.spec, effectiveMaxFrames, effectiveFps)
+
+        val bytesPerPixel = if (widget.spec.opaque) 2L else 4L
+        var safeFrames = if (requestedFrames <= 1) 1 else minOf(requestedFrames, 12)
+        val targetTotalBudget = if (safeFrames <= 1) MAX_BINDER_STATIC_BYTES else MAX_BINDER_TOTAL_BYTES
+        val targetPerFrameBytes = targetTotalBudget / safeFrames.toLong()
+        val currentFrameBytes = targetWPx.toLong() * targetHPx.toLong() * bytesPerPixel
+
+        // Scale down dimensions proportionally to stay strictly inside Binder's 1MB IPC parcel limit
+        if (currentFrameBytes > targetPerFrameBytes) {
+            val aspect = targetWPx.toFloat() / targetHPx.coerceAtLeast(1).toFloat()
+            val scale = kotlin.math.sqrt(targetPerFrameBytes.toDouble() / currentFrameBytes.toDouble()).toFloat()
+            val minW = if (safeFrames <= 1) 160 else 220
+            val minH = (minW / aspect).roundToInt().coerceIn(64, 180)
+            targetWPx = (targetWPx * scale).roundToInt().coerceAtLeast(minW)
+            targetHPx = (targetWPx / aspect).roundToInt().coerceAtLeast(minH)
+        }
+
+        val finalFrameBytes = (targetWPx.toLong() * targetHPx.toLong() * bytesPerPixel).coerceAtLeast(1L)
+        if (safeFrames > 1) {
+            safeFrames = minOf(safeFrames, (MAX_BINDER_TOTAL_BYTES / finalFrameBytes).toInt().coerceAtLeast(1))
+        }
 
         val renderer = app.createRenderer()
         val runtimeData = repo.buildRuntimeData(widget.id)
@@ -131,7 +142,7 @@ object WidgetFrameUpdater {
         }
 
         try {
-            if (frameCount <= 1) {
+            if (safeFrames <= 1) {
                 val bmp = renderer.renderFrame(widget.spec, widget.overrides, runtimeData, targetWPx, targetHPx, 0, 1)
                 saveFramePreview(repo.framesCacheDir, widget.id, 0, bmp)
                 val rv = RemoteViews(context.packageName, R.layout.widget_lab_static).apply {
@@ -153,8 +164,6 @@ object WidgetFrameUpdater {
                     rv.setOnClickPendingIntent(R.id.widget_root, tapIntent)
                 }
 
-                // Enforce hard cap to avoid Binder TransactionTooLargeException on OEM launchers
-                val safeFrames = minOf(frameCount, 12)
                 for (i in 0 until safeFrames) {
                     val bmp = renderer.renderFrame(widget.spec, widget.overrides, runtimeData, targetWPx, targetHPx, i, safeFrames)
                     saveFramePreview(repo.framesCacheDir, widget.id, i, bmp)
@@ -173,7 +182,11 @@ object WidgetFrameUpdater {
                 setTextViewText(R.id.widget_placeholder_label, "تعذر رسم الودجت — افتح التطبيق للتشخيص")
                 setOnClickPendingIntent(R.id.widget_root, createOpenAppIntent(context, appWidgetId))
             }
-            manager.updateAppWidget(appWidgetId, fallback)
+            try {
+                manager.updateAppWidget(appWidgetId, fallback)
+            } catch (_: Exception) {
+                // Avoid secondary IPC failure
+            }
         }
     }
 

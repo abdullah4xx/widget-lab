@@ -224,4 +224,126 @@ class WidgetEngineUnitTest {
         assertTrue(WidgetPackReader.isSafeEntryPath("widget.json"))
         assertTrue(WidgetPackReader.isSafeEntryPath("assets/logo.png"))
     }
+
+    @Test
+    fun validator_catchesEdgeCasesForParamsImageClipAndGradients() {
+        val edgeBad = """
+            {
+              "format": "widget-spec",
+              "version": 1,
+              "name": "Edge Validation",
+              "size": { "cols": 2, "rows": 2 },
+              "params": {
+                "stepZero": { "type": "number", "default": 1, "min": 0, "max": 10, "step": 0 },
+                "badLen": { "type": "text", "default": "ok", "maxLength": 0 }
+              },
+              "layers": [
+                { "type": "rect", "w": 50, "h": 50, "clip": "invalid", "fill": { "gradient": "linear", "angle": "bad", "stops": [[1.5, "#000000"], [0.0, "#FFFFFF"]] } },
+                { "type": "image", "src": "assets/icon.png", "w": 40, "h": 40, "fit": "tile" },
+                { "type": "rect", "w": 20, "h": 20, "anim": [ { "prop": "color", "keys": [{ "t": 0, "v": 123 }, { "t": 1, "v": "#FFFFFF" }] } ] }
+              ]
+            }
+        """.trimIndent()
+        val result = SpecValidator.validate(edgeBad)
+        assertFalse(result.ok)
+        val paths = result.errors.map { it.path }.toSet()
+        assertTrue("/params/stepZero/step" in paths)
+        assertTrue("/params/badLen/maxLength" in paths)
+        assertTrue("/layers/0/clip" in paths)
+        assertTrue("/layers/0/fill/angle" in paths)
+        assertTrue("/layers/0/fill/stops/0/0" in paths)
+        assertTrue("/layers/1/fit" in paths)
+        assertTrue("/layers/2/anim/0/keys/0/v" in paths)
+    }
+
+    @Test
+    fun renderer_handlesUnsortedGradientsImageFitAndTextClipSafely() {
+        val specJson = """
+            {
+              "format": "widget-spec",
+              "version": 1,
+              "name": "Gradient & Clip Test",
+              "size": { "cols": 2, "rows": 2 },
+              "canvas": { "w": 200, "h": 200 },
+              "layers": [
+                {
+                  "type": "rect",
+                  "x": 0, "y": 0, "w": 200, "h": 200,
+                  "fill": { "gradient": "linear", "angle": 45, "stops": [[1, "#111111"], [0, "#EEEEEE"]] }
+                },
+                {
+                  "type": "ellipse",
+                  "x": 20, "y": 20, "w": 80, "h": 80,
+                  "fill": { "gradient": "radial", "stops": [[1, "#FF0000"], [0.5, "#00FF00"], [0, "#0000FF"]] }
+                },
+                {
+                  "type": "text",
+                  "x": 100, "y": 120,
+                  "text": "نص عربي طويل جداً لاختبار القص الدقيق",
+                  "size": 16,
+                  "color": "#FFFFFF",
+                  "align": "center",
+                  "dir": "rtl",
+                  "maxWidth": 90,
+                  "overflow": "clip"
+                }
+              ]
+            }
+        """.trimIndent()
+        val spec = requireNotNull(SpecValidator.validate(specJson).spec)
+        val renderer = WidgetRenderer()
+        val bmp = renderer.renderFrame(spec, emptyMap(), WidgetRuntimeData(), 200, 200, 0, 1)
+        try {
+            assertEquals(200, bmp.width)
+            assertEquals(200, bmp.height)
+        } finally {
+            bmp.recycle()
+        }
+    }
+
+    @Test
+    fun renderer_isolatesAssetCacheByContentHashAndFormatsFloats() {
+        val bmp1 = android.graphics.Bitmap.createBitmap(10, 10, android.graphics.Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.RED)
+        }
+        val bmp2 = android.graphics.Bitmap.createBitmap(10, 10, android.graphics.Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.BLUE)
+        }
+        val bytes1 = java.io.ByteArrayOutputStream().also { bmp1.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val bytes2 = java.io.ByteArrayOutputStream().also { bmp2.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        bmp1.recycle()
+        bmp2.recycle()
+
+        val specJson = """
+            {
+              "format": "widget-spec",
+              "version": 1,
+              "name": "Asset Isolation",
+              "size": { "cols": 2, "rows": 2 },
+              "canvas": { "w": 100, "h": 100 },
+              "layers": [
+                { "type": "image", "src": "assets/tile.png", "x": 0, "y": 0, "w": 100, "h": 100, "fit": "cover" }
+              ]
+            }
+        """.trimIndent()
+        val spec = requireNotNull(SpecValidator.validate(specJson, setOf("assets/tile.png")).spec)
+        val renderer = WidgetRenderer()
+        val out1 = renderer.renderFrame(spec, emptyMap(), WidgetRuntimeData(assets = mapOf("assets/tile.png" to bytes1)), 100, 100, 0, 1)
+        val out2 = renderer.renderFrame(spec, emptyMap(), WidgetRuntimeData(assets = mapOf("assets/tile.png" to bytes2)), 100, 100, 0, 1)
+        try {
+            assertEquals(Color.RED, out1.getPixel(50, 50))
+            assertEquals(Color.BLUE, out2.getPixel(50, 50))
+        } finally {
+            out1.recycle()
+            out2.recycle()
+        }
+
+        val resolved = com.example.engine.ExpressionResolver.resolveText(
+            template = "{github.total|number}",
+            params = emptyMap(),
+            overrides = emptyMap(),
+            data = WidgetRuntimeData(github = GithubData("u", emptyList(), GithubStreak(0, 0), 12500, 0, 0L)),
+        )
+        assertEquals("12,500", resolved)
+    }
 }

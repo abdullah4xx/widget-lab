@@ -35,8 +35,8 @@ object TimelineEvaluator {
         fallback: Float,
     ): Float {
         val t = mapLoopTime(progress, anim.loop)
-        val keys = anim.keys
-        if (keys.isEmpty()) return fallback
+        if (anim.keys.isEmpty()) return fallback
+        val keys = anim.keys.sortedBy { it.t }
         if (t <= keys.first().t) {
             return ExpressionResolver.resolveNumber(keys.first().rawValue, params, overrides, fallback)
         }
@@ -65,8 +65,8 @@ object TimelineEvaluator {
         fallback: Int,
     ): Int {
         val t = mapLoopTime(progress, anim.loop)
-        val keys = anim.keys
-        if (keys.isEmpty()) return fallback
+        if (anim.keys.isEmpty()) return fallback
+        val keys = anim.keys.sortedBy { it.t }
         if (t <= keys.first().t) {
             return ExpressionResolver.resolveColor(keys.first().rawValue.toString(), params, overrides, fallback)
         }

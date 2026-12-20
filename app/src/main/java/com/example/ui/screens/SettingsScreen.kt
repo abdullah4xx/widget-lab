@@ -1,45 +1,33 @@
 package com.example.ui.screens
 
-import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -49,19 +37,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.AppSettings
 import com.example.data.ThemeMode
 import com.example.engine.EngineLimits
 import com.example.engine.GithubContributionsParser
 import com.example.ui.MainUiState
-import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.design.colors.ObsidianColors
+import com.example.ui.design.components.BadgeTone
+import com.example.ui.design.components.ObsidianIconButton
+import com.example.ui.design.components.ObsidianPrimaryButton
+import com.example.ui.design.components.ObsidianSecondaryButton
+import com.example.ui.design.components.ObsidianSectionHeader
+import com.example.ui.design.components.ObsidianSettingRow
+import com.example.ui.design.components.ObsidianSlider
+import com.example.ui.design.components.ObsidianStatusBadge
+import com.example.ui.design.components.ObsidianTextField
+import com.example.ui.design.shapes.ObsidianShapes
+import com.example.ui.design.spacing.ObsidianSpacing
+import com.example.ui.design.typography.ObsidianTypography
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     state: MainUiState,
@@ -69,289 +66,359 @@ fun SettingsScreen(
     onSaveSettings: (AppSettings) -> Unit,
     onTestFetchGithub: (String) -> Unit,
     onClearCache: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
+
     var githubUser by remember(state.settings.githubUser) { mutableStateOf(state.settings.githubUser) }
     var refreshMin by remember(state.settings.refreshIntervalMin) { mutableIntStateOf(state.settings.refreshIntervalMin) }
     var maxFrames by remember(state.settings.maxFrames) { mutableIntStateOf(state.settings.maxFrames) }
     var maxFps by remember(state.settings.maxFps) { mutableIntStateOf(state.settings.maxFps) }
     var resScale by remember(state.settings.resolutionScale) { mutableFloatStateOf(state.settings.resolutionScale) }
     var safety by remember(state.settings.safetyFactor) { mutableFloatStateOf(state.settings.safetyFactor) }
-    var themeMode by remember(state.settings.themeMode) { mutableStateOf(state.settings.themeMode) }
-    var useDynamic by remember(state.settings.useDynamicColor) { mutableStateOf(state.settings.useDynamicColor) }
 
     val userValid = githubUser.isBlank() || GithubContributionsParser.isValidUsername(githubUser)
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .widthIn(max = 700.dp),
+            .widthIn(max = 820.dp)
+            .background(ObsidianColors.MainBackground),
     ) {
-        CenterAlignedTopAppBar(
-            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
-            navigationIcon = {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("settings_back_button")) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+        // Fixed Header
+        Surface(
+            color = ObsidianColors.PrimarySurface,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ObsidianSpacing.xs, vertical = ObsidianSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(ObsidianSpacing.xs),
+                ) {
+                    ObsidianIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "رجوع",
+                        onClick = onBack,
+                        modifier = Modifier.testTag("settings_back_button"),
+                    )
+                    Text(
+                        text = "الإعدادات",
+                        style = ObsidianTypography.title,
+                        color = ObsidianColors.PrimaryText,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ObsidianStatusBadge(
+                        text = "Obsidian Dark",
+                        tone = BadgeTone.NEUTRAL,
+                        monospace = true,
+                    )
                 }
-            },
-            title = {
-                Text("الإعدادات", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            },
-        )
+                HorizontalDivider(color = ObsidianColors.Divider, thickness = 1.dp)
+            }
+        }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("settings_list"),
+            contentPadding = PaddingValues(
+                start = ObsidianSpacing.md,
+                end = ObsidianSpacing.md,
+                top = ObsidianSpacing.md,
+                bottom = ObsidianSpacing.xxl,
+            ),
+            verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.lg),
         ) {
-            // Material 3 Appearance & Dynamic Color section
+            // 1. General Overview
             item {
-                ElevatedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                ) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("مظهر Material 3", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            ThemeMode.entries.forEachIndexed { idx, mode ->
-                                SegmentedButton(
-                                    selected = themeMode == mode,
-                                    onClick = {
-                                        themeMode = mode
-                                        onSaveSettings(
-                                            state.settings.copy(
-                                                themeMode = mode,
-                                                useDynamicColor = useDynamic,
-                                            ),
-                                        )
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = ThemeMode.entries.size),
-                                ) {
-                                    Text(mode.labelAr)
-                                }
-                            }
-                        }
-
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("ألوان Material You الديناميكية", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    Text("اقتباس ألوان التطبيق تلقائياً من خلفية الهاتف", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Switch(
-                                    checked = useDynamic,
-                                    onCheckedChange = {
-                                        useDynamic = it
-                                        onSaveSettings(state.settings.copy(themeMode = themeMode, useDynamicColor = it))
-                                    },
-                                )
-                            }
+                Column(verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm)) {
+                    ObsidianSectionHeader(
+                        title = "عام",
+                        subtitle = "حالة الاستوديو ومظهر الواجهة الداكن الثابت.",
+                    )
+                    Surface(
+                        shape = ObsidianShapes.card,
+                        color = ObsidianColors.PrimarySurface,
+                        border = BorderStroke(1.dp, ObsidianColors.Divider),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            ObsidianSettingRow(
+                                title = "الهوية البصرية",
+                                subtitle = "Obsidian Creative Studio (وضع داكن دائم)",
+                                leadingIcon = Icons.Outlined.Widgets,
+                                showDivider = true,
+                                trailingContent = {
+                                    ObsidianStatusBadge(text = "Active", tone = BadgeTone.ACCENT, monospace = true)
+                                },
+                            )
+                            ObsidianSettingRow(
+                                title = "ملفات الاستوديو النشطة",
+                                subtitle = "التصاميم المحفوظة والودجات المرتبطة بالشاشة الرئيسية",
+                                leadingIcon = Icons.Outlined.Info,
+                                valueText = "${state.widgets.size} / ${state.boundAppWidgetsCount}",
+                            )
                         }
                     }
                 }
             }
 
-            // GitHub section
+            // 2. GitHub Integration
             item {
-                ElevatedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                ) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("حساب GitHub (عام بدون توكن)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(
-                            value = githubUser,
-                            onValueChange = { githubUser = it.trim() },
-                            label = { Text("اسم المستخدم على GitHub") },
-                            placeholder = { Text("مثال: torvalds") },
-                            singleLine = true,
-                            isError = !userValid,
-                            supportingText = {
-                                if (!userValid) {
-                                    Text("يُسمح بالحروف الإنجليزية والأرقام والشرطة المفردة فقط.")
+                Column(verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm)) {
+                    ObsidianSectionHeader(
+                        title = "حساب GitHub",
+                        subtitle = "جلب المساهمات والستريك من الملف العام بدون توكن.",
+                        badge = if (state.settings.githubUser.isNotBlank()) "@${state.settings.githubUser}" else null,
+                    )
+                    Surface(
+                        shape = ObsidianShapes.card,
+                        color = ObsidianColors.PrimarySurface,
+                        border = BorderStroke(1.dp, ObsidianColors.Divider),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(ObsidianSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm),
+                        ) {
+                            ObsidianTextField(
+                                value = githubUser,
+                                onValueChange = { githubUser = it.trim() },
+                                label = "اسم المستخدم على GitHub",
+                                placeholder = "torvalds",
+                                isError = !userValid,
+                                supportingText = if (!userValid) {
+                                    "يُسمح بالحروف الإنجليزية والأرقام والشرطة المفردة فقط."
                                 } else {
-                                    Text("البيانات تُجلب من الصفحة العامة فقط بدون أي صلاحيات أو كلمات مرور.")
-                                }
-                            },
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMonoFamily),
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_github_input"),
-                        )
-                        FilledTonalButton(
-                            onClick = { onTestFetchGithub(githubUser) },
-                            enabled = githubUser.isNotBlank() && userValid && !state.isFetchingGithub,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_fetch_github_button"),
-                            shape = CircleShape,
-                        ) {
-                            if (state.isFetchingGithub) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                Spacer(Modifier.width(8.dp))
-                                Text("جارٍ الجلب...")
-                            } else {
-                                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("حفظ وجلب مساهمات GitHub الآن")
-                            }
+                                    "آخر حالة: ${state.lastFetchSummary}"
+                                },
+                                monospace = true,
+                                leadingIcon = Icons.Outlined.Hub,
+                                fieldModifier = Modifier.testTag("settings_github_input"),
+                            )
+                            ObsidianSecondaryButton(
+                                text = if (state.isFetchingGithub) "جارٍ جلب البيانات..." else "حفظ وجلب المساهمات الآن",
+                                leadingIcon = Icons.Filled.Refresh,
+                                loading = state.isFetchingGithub,
+                                enabled = githubUser.isNotBlank() && userValid && !state.isFetchingGithub,
+                                onClick = { onTestFetchGithub(githubUser) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_fetch_github_button"),
+                            )
                         }
                     }
                 }
             }
 
-            // Performance & RemoteViews limits
+            // 3. Performance & Budget Limits
             item {
-                ElevatedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                ) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("حدود الحركة والذاكرة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Column(verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm)) {
+                    ObsidianSectionHeader(
+                        title = "الأداء وميزانية الودجت",
+                        subtitle = "اضبط سقف الإطارات والذاكرة لتوافق قيود Launcher / RemoteViews.",
+                    )
+                    Surface(
+                        shape = ObsidianShapes.card,
+                        color = ObsidianColors.PrimarySurface,
+                        border = BorderStroke(1.dp, ObsidianColors.Divider),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(ObsidianSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.md),
+                        ) {
+                            SettingSliderRow(
+                                label = "فاصل التحديث التلقائي",
+                                valueText = "$refreshMin دقيقة",
+                                value = refreshMin.toFloat(),
+                                range = 15f..120f,
+                                onValueChange = { refreshMin = (it / 15f).roundToInt() * 15 },
+                            )
+                            SettingSliderRow(
+                                label = "أقصى عدد إطارات (max_frames)",
+                                valueText = "$maxFrames إطار",
+                                value = maxFrames.toFloat(),
+                                range = 4f..32f,
+                                onValueChange = { maxFrames = it.roundToInt() },
+                            )
+                            SettingSliderRow(
+                                label = "أقصى سرعة إطارات (max_fps)",
+                                valueText = "$maxFps fps",
+                                value = maxFps.toFloat(),
+                                range = 1f..10f,
+                                onValueChange = { maxFps = it.roundToInt() },
+                            )
+                            SettingSliderRow(
+                                label = "معامل دقة الرسم",
+                                valueText = "${(resScale * 100).roundToInt()}%",
+                                value = resScale,
+                                range = 0.4f..1.0f,
+                                onValueChange = { resScale = it },
+                            )
+                            SettingSliderRow(
+                                label = "معامل الأمان لذاكرة الشاشة",
+                                valueText = "${(safety * 100).roundToInt()}%",
+                                value = safety,
+                                range = 0.25f..0.8f,
+                                onValueChange = { safety = it },
+                            )
 
-                        LabeledSlider(
-                            label = "فاصل التحديث التلقائي",
-                            valueText = "$refreshMin دقيقة",
-                            value = refreshMin.toFloat(),
-                            range = 15f..120f,
-                            onValueChange = { refreshMin = (it / 15f).roundToInt() * 15 },
-                        )
-                        LabeledSlider(
-                            label = "أقصى عدد إطارات (max_frames)",
-                            valueText = "$maxFrames إطار",
-                            value = maxFrames.toFloat(),
-                            range = 4f..32f,
-                            onValueChange = { maxFrames = it.roundToInt() },
-                        )
-                        LabeledSlider(
-                            label = "أقصى سرعة إطارات (max_fps)",
-                            valueText = "$maxFps fps",
-                            value = maxFps.toFloat(),
-                            range = 1f..10f,
-                            onValueChange = { maxFps = it.roundToInt() },
-                        )
-                        LabeledSlider(
-                            label = "معامل دقة الرسم",
-                            valueText = "${(resScale * 100).roundToInt()}%",
-                            value = resScale,
-                            range = 0.4f..1.0f,
-                            onValueChange = { resScale = it },
-                        )
-                        LabeledSlider(
-                            label = "معامل الأمان لذاكرة الشاشة",
-                            valueText = "${(safety * 100).roundToInt()}%",
-                            value = safety,
-                            range = 0.25f..0.8f,
-                            onValueChange = { safety = it },
-                        )
+                            ObsidianPrimaryButton(
+                                text = "حفظ الإعدادات وتحديث الودجات",
+                                leadingIcon = Icons.Filled.Save,
+                                enabled = userValid,
+                                onClick = {
+                                    onSaveSettings(
+                                        AppSettings(
+                                            githubUser = githubUser,
+                                            refreshIntervalMin = refreshMin,
+                                            maxFrames = maxFrames,
+                                            maxFps = maxFps,
+                                            resolutionScale = resScale,
+                                            safetyFactor = safety,
+                                            themeMode = ThemeMode.DARK,
+                                            useDynamicColor = false,
+                                        ),
+                                    )
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_save_button"),
+                            )
+                        }
+                    }
+                }
+            }
 
-                        Button(
-                            onClick = {
-                                onSaveSettings(
-                                    AppSettings(
-                                        githubUser = githubUser,
-                                        refreshIntervalMin = refreshMin,
-                                        maxFrames = maxFrames,
-                                        maxFps = maxFps,
-                                        resolutionScale = resScale,
-                                        safetyFactor = safety,
-                                        themeMode = themeMode,
-                                        useDynamicColor = useDynamic,
-                                    ),
+            // 4. Storage & Cache
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm)) {
+                    ObsidianSectionHeader(
+                        title = "التخزين",
+                        subtitle = "إدارة كاش الإطارات المؤقت للودجات.",
+                        badge = "${state.frameCacheBytes / 1024} KB",
+                    )
+                    Surface(
+                        shape = ObsidianShapes.card,
+                        color = ObsidianColors.PrimarySurface,
+                        border = BorderStroke(1.dp, ObsidianColors.Divider),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(ObsidianSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm),
+                        ) {
+                            ObsidianSettingRow(
+                                title = "مساحة كاش الإطارات الحالية",
+                                subtitle = "يُعاد توليد الإطارات تلقائياً عند تحديث أي ودجت",
+                                leadingIcon = Icons.Outlined.Storage,
+                                valueText = "${state.frameCacheBytes / 1024} KB",
+                            )
+                            ObsidianSecondaryButton(
+                                text = "مسح كاش الإطارات",
+                                leadingIcon = Icons.Filled.CleaningServices,
+                                onClick = onClearCache,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_clear_cache_button"),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 5. Diagnostics Shortcut
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm)) {
+                    ObsidianSectionHeader(title = "التشخيص")
+                    Surface(
+                        shape = ObsidianShapes.card,
+                        color = ObsidianColors.PrimarySurface,
+                        border = BorderStroke(1.dp, ObsidianColors.Divider),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        ObsidianSettingRow(
+                            title = "فتح لوحة التشخيص والقياس",
+                            subtitle = "معلومات النظام، قياس سرعة الرسم N2، وسجل الأحداث الكامل",
+                            leadingIcon = Icons.Outlined.BugReport,
+                            onClick = onOpenDiagnostics,
+                            trailingContent = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = ObsidianColors.SecondaryText,
                                 )
                             },
-                            enabled = userValid,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_save_button"),
-                            shape = CircleShape,
-                        ) {
-                            Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("حفظ الإعدادات وتحديث الودجات")
-                        }
-                    }
-                }
-            }
-
-            // Storage cache maintenance
-            item {
-                ElevatedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                ) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("التخزين والكاش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = "حجم كاش الإطارات الحالي: ${state.frameCacheBytes / 1024} كيلوبايت",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        OutlinedButton(
-                            onClick = onClearCache,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_clear_cache_button"),
-                            shape = CircleShape,
-                        ) {
-                            Icon(Icons.Filled.CleaningServices, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("مسح كاش الإطارات")
-                        }
                     }
                 }
             }
 
+            // 6. About
             item {
-                Text(
-                    text = "Widget Lab · المحرك ${EngineLimits.ENGINE_VERSION} · صيغة widget-spec v${EngineLimits.SUPPORTED_SPEC_VERSION}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm)) {
+                    ObsidianSectionHeader(title = "حول التطبيق")
+                    Surface(
+                        shape = ObsidianShapes.card,
+                        color = ObsidianColors.PrimarySurface,
+                        border = BorderStroke(1.dp, ObsidianColors.Divider),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            ObsidianSettingRow(
+                                title = "Widget Lab",
+                                subtitle = "استوديو تصميم وتشغيل ودجات أندرويد المخصصة",
+                                leadingIcon = Icons.Outlined.Memory,
+                                valueText = "v${EngineLimits.ENGINE_VERSION}",
+                                showDivider = true,
+                            )
+                            ObsidianSettingRow(
+                                title = "مواصفة المحرك المدعومة",
+                                subtitle = "صيغة ملفات .widget.json و .widgetpack",
+                                valueText = "spec v${EngineLimits.SUPPORTED_SPEC_VERSION}",
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun LabeledSlider(
+private fun SettingSliderRow(
     label: String,
     valueText: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.xxs)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, style = MaterialTheme.typography.bodySmall)
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-            ) {
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                )
-            }
+            Text(
+                text = label,
+                style = ObsidianTypography.caption,
+                color = ObsidianColors.SecondaryText,
+            )
+            ObsidianStatusBadge(
+                text = valueText,
+                tone = BadgeTone.ACCENT,
+                monospace = true,
+            )
         }
-        Slider(value = value, onValueChange = onValueChange, valueRange = range)
+        ObsidianSlider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = range,
+        )
     }
 }

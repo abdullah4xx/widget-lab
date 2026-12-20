@@ -63,6 +63,9 @@ data class MainUiState(
     val snackbarMessage: String? = null,
     val editingWidgetId: String? = null,
     val pendingExportContent: Pair<String, String>? = null, // (fileName, jsonContent)
+    val boundWidgetIds: Set<String> = emptySet(),
+    val isLibraryLoading: Boolean = false,
+    val libraryError: String? = null,
 )
 
 class WidgetLabViewModel(application: Application) : AndroidViewModel(application) {
@@ -77,23 +80,67 @@ class WidgetLabViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun refreshAllState() {
-        val settings = repo.loadSettings()
-        val widgets = repo.loadAllWidgets()
-        val runtime = repo.buildRuntimeData()
-        val (fetchSummary, fetchMs) = repo.getLastFetchSummary()
-        _uiState.update {
-            it.copy(
-                widgets = widgets,
-                settings = settings,
-                runtimeData = runtime,
-                githubData = runtime.github,
-                lastFetchSummary = fetchSummary,
-                lastFetchMs = fetchMs,
-                deviceMetrics = repo.collectDeviceMetrics(),
-                logs = repo.loadLogs(),
-                frameCacheBytes = repo.getFrameCacheBytes(),
-                boundAppWidgetsCount = repo.getAllBoundAppWidgetIds().size,
-            )
+        try {
+            val settings = repo.loadSettings()
+            val widgets = repo.loadAllWidgets()
+            val runtime = repo.buildRuntimeData()
+            val (fetchSummary, fetchMs) = repo.getLastFetchSummary()
+            val boundMap = repo.getAllBoundAppWidgetIds()
+            _uiState.update {
+                it.copy(
+                    widgets = widgets,
+                    settings = settings,
+                    runtimeData = runtime,
+                    githubData = runtime.github,
+                    lastFetchSummary = fetchSummary,
+                    lastFetchMs = fetchMs,
+                    deviceMetrics = repo.collectDeviceMetrics(),
+                    logs = repo.loadLogs(),
+                    frameCacheBytes = repo.getFrameCacheBytes(),
+                    boundAppWidgetsCount = boundMap.size,
+                    boundWidgetIds = boundMap.values.toSet(),
+                    isLibraryLoading = false,
+                    libraryError = null,
+                )
+            }
+        } catch (e: Exception) {
+            _uiState.update {
+                it.copy(
+                    isLibraryLoading = false,
+                    libraryError = e.message ?: "تعذر تحميل مكتبة الودجات.",
+                )
+            }
+        }
+    }
+
+    fun reloadLibrary() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLibraryLoading = true, libraryError = null) }
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val widgets = repo.loadAllWidgets()
+                    val boundMap = repo.getAllBoundAppWidgetIds()
+                    widgets to boundMap
+                }
+            }
+            result.onSuccess { (widgets, boundMap) ->
+                _uiState.update {
+                    it.copy(
+                        widgets = widgets,
+                        boundAppWidgetsCount = boundMap.size,
+                        boundWidgetIds = boundMap.values.toSet(),
+                        isLibraryLoading = false,
+                        libraryError = null,
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isLibraryLoading = false,
+                        libraryError = err.message ?: "تعذر قراءة ملفات الاستوديو.",
+                    )
+                }
+            }
         }
     }
 
@@ -269,6 +316,30 @@ class WidgetLabViewModel(application: Application) : AndroidViewModel(applicatio
         return PromptBuilder.buildFixErrorsPrompt(errors, state.importDraftJson)
     }
 
+    fun formatImportJson() {
+        val cleaned = extractJsonBlock(_uiState.value.importDraftJson)
+        if (cleaned.isBlank()) {
+            showMessage("أدخل كود JSON أولاً للتنسيق.")
+            return
+        }
+        try {
+            val pretty = org.json.JSONObject(cleaned).toString(2)
+            _uiState.update {
+                it.copy(
+                    importDraftJson = pretty,
+                    validationResult = SpecValidator.validate(
+                        pretty,
+                        it.importPackAssets.keys.takeIf { keys -> keys.isNotEmpty() },
+                        it.settings.maxFrames,
+                    ),
+                )
+            }
+            showMessage("تم تنسيق الكود بنجاح.")
+        } catch (_: Exception) {
+            showMessage("الكود يحتوي على خطأ في بنية JSON ولا يمكن تنسيقه تلقائياً.")
+        }
+    }
+
     // ---- Library Actions ----
 
     fun saveWidgetOverrides(widgetId: String, overrides: Map<String, Any>) {
@@ -310,12 +381,14 @@ class WidgetLabViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun deleteWidget(widgetId: String) {
         repo.deleteWidget(widgetId)
+        val boundMap = repo.getAllBoundAppWidgetIds()
         _uiState.update {
             it.copy(
                 widgets = repo.loadAllWidgets(),
                 logs = repo.loadLogs(),
                 frameCacheBytes = repo.getFrameCacheBytes(),
-                boundAppWidgetsCount = repo.getAllBoundAppWidgetIds().size,
+                boundAppWidgetsCount = boundMap.size,
+                boundWidgetIds = boundMap.values.toSet(),
                 snackbarMessage = "تم حذف الودجت.",
             )
         }
@@ -493,7 +566,7 @@ class WidgetLabViewModel(application: Application) : AndroidViewModel(applicatio
             appendLine("widgets_imported: ${state.widgets.size} | active_on_home: ${state.boundAppWidgetsCount}")
             appendLine("last_github_fetch: ${state.lastFetchSummary} (${repo.formatTimestamp(state.lastFetchMs)})")
             state.benchmarkResult?.let {
-                appendLine("benchmark: ${it.framesRendered} frames (${it.widthPx}x${it.heightPx}) in ${it.totalMs}ms (avg ${String.format("%.1f", it.avgMsPerFrame)}ms/f)")
+                appendLine("benchmark: ${it.framesRendered} frames (${it.widthPx}x${it.heightPx}) in ${it.totalMs}ms (avg ${String.format(java.util.Locale.US, "%.1f", it.avgMsPerFrame)}ms/f)")
             }
             appendLine("\n--- Recent Logs (tag: WidgetLab) ---")
             state.logs.take(15).forEach {

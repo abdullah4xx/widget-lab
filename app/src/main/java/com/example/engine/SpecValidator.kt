@@ -334,6 +334,9 @@ object SpecValidator {
                     min = (pObj.opt("min") as? Number)?.toDouble()
                     max = (pObj.opt("max") as? Number)?.toDouble()
                     step = (pObj.opt("step") as? Number)?.toDouble()
+                    if (step != null && step <= 0.0) {
+                        errors.add(ValidationIssue("$pPath/step", "out_of_range", "قيمة step يجب أن تكون > 0."))
+                    }
                     if (d == null) {
                         errors.add(ValidationIssue("$pPath/default", "invalid_type", "القيمة الافتراضية لنوع number يجب أن تكون رقماً."))
                     } else {
@@ -350,10 +353,14 @@ object SpecValidator {
                 }
                 ParamType.TEXT -> {
                     val s = defaultRaw as? String
-                    maxLength = (pObj.opt("maxLength") as? Number)?.toInt() ?: EngineLimits.MAX_TEXT_LENGTH
+                    val rawMaxLen = (pObj.opt("maxLength") as? Number)?.toInt()
+                    if (rawMaxLen != null && (rawMaxLen <= 0 || rawMaxLen > EngineLimits.MAX_TEXT_LENGTH)) {
+                        errors.add(ValidationIssue("$pPath/maxLength", "out_of_range", "maxLength يجب أن يكون بين 1 و ${EngineLimits.MAX_TEXT_LENGTH}."))
+                    }
+                    maxLength = (rawMaxLen ?: EngineLimits.MAX_TEXT_LENGTH).coerceIn(1, EngineLimits.MAX_TEXT_LENGTH)
                     if (s == null) {
                         errors.add(ValidationIssue("$pPath/default", "invalid_type", "القيمة الافتراضية لنوع text يجب أن تكون نصاً."))
-                    } else if (s.length > maxLength.coerceAtMost(EngineLimits.MAX_TEXT_LENGTH)) {
+                    } else if (s.length > maxLength) {
                         errors.add(ValidationIssue("$pPath/default", "text_too_long", "طول النص يتجاوز maxLength."))
                     }
                 }
@@ -513,7 +520,7 @@ object SpecValidator {
         val scale = validateNumberRef(obj.opt("scale"), "$path/scale", params, errors, defaultVal = 1.0, min = 0.0, max = 10.0)
         val rotation = validateNumberRef(obj.opt("rotation"), "$path/rotation", params, errors, defaultVal = 0.0)
         val anims = parseAndValidateLayerAnims(obj.opt("anim"), "$path/anim", params, errors)
-        val clip = parseClip(obj.optJSONObject("clip"), "$path/clip", errors)
+        val clip = if (obj.has("clip")) parseClip(obj.opt("clip"), "$path/clip", errors) else null
 
         if (x is Number && y is Number && (x.toFloat() > canvas.w * 2 || y.toFloat() > canvas.h * 2 || x.toFloat() < -canvas.w || y.toFloat() < -canvas.h)) {
             warnings.add(ValidationIssue(path, "outside_canvas", "هذه الطبقة تقع بعيداً عن حدود اللوحة."))
@@ -617,7 +624,13 @@ object SpecValidator {
                 }
                 val w = validateNumberRef(obj.opt("w"), "$path/w", params, errors, required = true, min = 1.0)
                 val h = validateNumberRef(obj.opt("h"), "$path/h", params, errors, required = true, min = 1.0)
-                val imgFit = FitMode.fromWire(obj.opt("fit") as? String ?: "contain") ?: FitMode.CONTAIN
+                val imgFit = if (obj.has("fit")) {
+                    val rawFit = obj.opt("fit") as? String
+                    FitMode.fromWire(rawFit) ?: run {
+                        errors.add(ValidationIssue("$path/fit", "invalid_enum", "القيمة يجب أن تكون contain أو cover أو stretch."))
+                        FitMode.CONTAIN
+                    }
+                } else FitMode.CONTAIN
                 LayerSpec.Image(common, src, w, h, imgFit)
             }
             "grid" -> {
@@ -705,15 +718,29 @@ object SpecValidator {
                     errors.add(ValidationIssue("$path/stops/$i", "invalid_stop", "كل stop يجب أن يكون [offset, color]."))
                     continue
                 }
-                val offset = (pair.opt(0) as? Number)?.toFloat() ?: 0f
-                val color = pair.opt(1) as? String ?: "#000000"
-                validateColorRef(color, "$path/stops/$i/1", params, errors)
-                stops.add(GradientStop(offset.coerceIn(0f, 1f), color))
+                val rawOffset = pair.opt(0) as? Number
+                if (rawOffset == null || rawOffset.toFloat() !in 0f..1f) {
+                    errors.add(ValidationIssue("$path/stops/$i/0", "out_of_range", "موقع التوقف offset يجب أن يكون رقماً بين 0 و 1."))
+                }
+                val rawColor = pair.opt(1) as? String
+                if (rawColor == null) {
+                    errors.add(ValidationIssue("$path/stops/$i/1", "invalid_type", "لون التوقف يجب أن يكون نصاً."))
+                } else {
+                    validateColorRef(rawColor, "$path/stops/$i/1", params, errors)
+                }
+                stops.add(GradientStop((rawOffset?.toFloat() ?: 0f).coerceIn(0f, 1f), rawColor ?: "#000000"))
             }
             return if (kind == "linear") {
-                FillSpec.LinearGradient(angle = (raw.opt("angle") as? Number)?.toFloat() ?: 0f, stops = stops)
+                val angle = if (raw.has("angle")) {
+                    val a = raw.opt("angle") as? Number
+                    if (a == null) {
+                        errors.add(ValidationIssue("$path/angle", "invalid_type", "قيمة angle يجب أن تكون رقماً."))
+                        0f
+                    } else a.toFloat()
+                } else 0f
+                FillSpec.LinearGradient(angle = angle, stops = stops.sortedBy { it.offset })
             } else {
-                FillSpec.RadialGradient(stops = stops)
+                FillSpec.RadialGradient(stops = stops.sortedBy { it.offset })
             }
         }
         errors.add(ValidationIssue(path, "invalid_type", "قيمة fill يجب أن تكون لوناً أو كائن gradient."))
@@ -734,7 +761,10 @@ object SpecValidator {
         val out = mutableListOf<LayerAnimation>()
         for (i in 0 until arr.length()) {
             val aPath = "$path/$i"
-            val obj = arr.optJSONObject(i) ?: continue
+            val obj = arr.optJSONObject(i) ?: run {
+                errors.add(ValidationIssue(aPath, "invalid_type", "كل عنصر في anim يجب أن يكون كائناً."))
+                continue
+            }
             checkUnknownKeys(obj, setOf("prop", "keys", "easing", "loop"), aPath, errors)
             val prop = obj.optString("prop", "")
             if (prop !in VALID_ANIM_PROP) {
@@ -756,19 +786,27 @@ object SpecValidator {
             }
             val keyframes = mutableListOf<AnimKeyframe>()
             for (k in 0 until keysArr.length()) {
-                val kObj = keysArr.optJSONObject(k) ?: continue
+                val kPath = "$aPath/keys/$k"
+                val kObj = keysArr.optJSONObject(k) ?: run {
+                    errors.add(ValidationIssue(kPath, "invalid_type", "كل مفتاح في keys يجب أن يكون كائناً."))
+                    continue
+                }
                 val t = (kObj.opt("t") as? Number)?.toFloat()
                 if (t == null || t !in 0f..1f) {
-                    errors.add(ValidationIssue("$aPath/keys/$k/t", "out_of_range", "الوقت t يجب أن يكون بين 0 و 1."))
+                    errors.add(ValidationIssue("$kPath/t", "out_of_range", "الوقت t يجب أن يكون بين 0 و 1."))
                     continue
                 }
                 val v = kObj.opt("v")
                 if (v == null || v == JSONObject.NULL) {
-                    errors.add(ValidationIssue("$aPath/keys/$k/v", "missing_value", "المفتاح يحتاج قيمة v."))
+                    errors.add(ValidationIssue("$kPath/v", "missing_value", "المفتاح يحتاج قيمة v."))
                     continue
                 }
-                if (prop == "color" && v is String) {
-                    validateColorRef(v, "$aPath/keys/$k/v", params, errors)
+                if (prop == "color") {
+                    if (v is String) {
+                        validateColorRef(v, "$kPath/v", params, errors)
+                    } else {
+                        errors.add(ValidationIssue("$kPath/v", "invalid_type", "قيمة v لحركة color يجب أن تكون نص لون أو \$param."))
+                    }
                 }
                 keyframes.add(AnimKeyframe(t, v))
             }
@@ -779,15 +817,23 @@ object SpecValidator {
         return out
     }
 
-    private fun parseClip(obj: JSONObject?, path: String, errors: MutableList<ValidationIssue>): ClipSpec? {
-        if (obj == null) return null
+    private fun parseClip(raw: Any?, path: String, errors: MutableList<ValidationIssue>): ClipSpec? {
+        if (raw == null || raw == JSONObject.NULL) return null
+        val obj = raw as? JSONObject ?: run {
+            errors.add(ValidationIssue(path, "invalid_type", "الحقل clip يجب أن يكون كائناً."))
+            return null
+        }
         checkUnknownKeys(obj, setOf("x", "y", "w", "h", "radius"), path, errors)
+        val w = (obj.opt("w") as? Number)?.toFloat() ?: 100f
+        val h = (obj.opt("h") as? Number)?.toFloat() ?: 100f
+        if (w <= 0f) errors.add(ValidationIssue("$path/w", "out_of_range", "عرض clip يجب أن يكون > 0."))
+        if (h <= 0f) errors.add(ValidationIssue("$path/h", "out_of_range", "ارتفاع clip يجب أن يكون > 0."))
         return ClipSpec(
             x = (obj.opt("x") as? Number)?.toFloat() ?: 0f,
             y = (obj.opt("y") as? Number)?.toFloat() ?: 0f,
-            w = (obj.opt("w") as? Number)?.toFloat() ?: 100f,
-            h = (obj.opt("h") as? Number)?.toFloat() ?: 100f,
-            radius = (obj.opt("radius") as? Number)?.toFloat() ?: 0f,
+            w = w,
+            h = h,
+            radius = ((obj.opt("radius") as? Number)?.toFloat() ?: 0f).coerceAtLeast(0f),
         )
     }
 

@@ -1,272 +1,543 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Widget Lab — ودجت أندرويد حية من ملف وصف بسيط</title>
-  <meta name="description" content="استورد وخصص وثبّت ودجت أندرويد حية على الشاشة الرئيسية من ملف وصف بسيط widget-spec v1." />
-  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <title>Widget Lab — Declarative Android Home-Screen Widget Studio</title>
+  <meta name="description" content="Import, validate, visually customize, and pin animated Android home-screen widgets from a single pure-data widget-spec v1 JSON or .widgetpack archive." />
+  <meta name="theme-color" content="#0B0C0D" />
+  <link rel="canonical" href="https://abdullah4xx.github.io/widget-lab/" />
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/widget-lab-favicon.svg" />
+
+  <!-- Open Graph & Social Meta -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Widget Lab" />
+  <meta property="og:title" content="Widget Lab — Declarative Android Widget Studio" />
+  <meta property="og:description" content="Build, customize, and pin real animated Android home-screen widgets from declarative widget-spec v1 JSON files." />
+  <meta property="og:url" content="https://abdullah4xx.github.io/widget-lab/" />
+  <meta property="og:image" content="https://abdullah4xx.github.io/widget-lab/assets/social/og-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Widget Lab — Declarative JSON-to-Home-Screen Android Widget Studio" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Widget Lab — Declarative Android Widget Studio" />
+  <meta name="twitter:description" content="Pure-data widget-spec v1 Android widget engine, live HSV/Alpha parameter editor, and RemoteViews ViewFlipper runtime." />
+  <meta name="twitter:image" content="https://abdullah4xx.github.io/widget-lab/assets/social/og-preview.png" />
+
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var qLang = params.get("lang");
+        var saved = localStorage.getItem("wl-lang");
+        var lang = qLang === "ar" || qLang === "en" ? qLang : (saved === "ar" ? "ar" : "en");
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Subtle architectural dot grid -->
+  <a class="skip-link" href="#main-content" data-i18n="skip_to_content">Skip to main content</a>
   <div class="ambient-grid" aria-hidden="true"></div>
 
+  <!-- Top Navigation -->
   <header class="navbar">
     <div class="container nav-inner">
-      <a class="brand" href="#top" aria-label="Widget Lab">
-        <img src="assets/icon.png" alt="أيقونة Widget Lab" class="brand-icon" />
-        <span class="brand-name">Widget Lab</span>
+      <a class="brand" href="#top" aria-label="Widget Lab Home">
+        <img src="./assets/brand/widget-lab-mark.svg" alt="" width="34" height="34" class="brand-mark" />
+        <span class="brand-wordmark">
+          <span class="brand-name">Widget Lab</span>
+          <span class="brand-tag mono">v1 SPEC</span>
+        </span>
       </a>
 
-      <nav class="nav-links" aria-label="التنقل الرئيسي">
-        <a href="#features">المزايا</a>
-        <a href="#spec">صيغة الملف</a>
-        <a href="#gallery">النظام البصري</a>
-        <a href="#download">التحميل</a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#showcase" data-i18n="nav_showcase">Showcase</a>
+        <a href="#capabilities" data-i18n="nav_capabilities">Capabilities</a>
+        <a href="#workflow" data-i18n="nav_workflow">How It Works</a>
+        <a href="#spec" data-i18n="nav_spec">Widget Spec</a>
+        <a href="#getting-started" data-i18n="nav_start">Get Started</a>
       </nav>
 
       <div class="nav-actions">
-        <button id="themeToggle" class="icon-btn" type="button" aria-label="تبديل المظهر الفاتح والداكن" title="تبديل المظهر">
-          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        <button id="langToggle" class="lang-btn" type="button" aria-label="Switch language between English and Arabic">
+          <span class="lang-pill" id="langBadge">AR</span>
+          <span class="lang-text" data-i18n="lang_switch_label">العربية</span>
+        </button>
+
+        <a class="btn-icon-link" href="https://github.com/abdullah4xx/widget-lab" target="_blank" rel="noopener noreferrer" aria-label="View source repository on GitHub">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.13-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
           </svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </a>
+
+        <a href="https://github.com/abdullah4xx/widget-lab/releases" class="btn btn-primary btn-sm nav-cta" target="_blank" rel="noopener noreferrer" data-i18n="nav_download">Download APK</a>
+
+        <button id="menuToggle" class="menu-btn" type="button" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
           </svg>
         </button>
-        <a id="navReleaseLink" href="https://github.com" class="btn btn-primary btn-sm" target="_blank" rel="noopener">
-          <span>الإصدارات</span>
-        </a>
       </div>
+    </div>
+
+    <div id="mobileDrawer" class="mobile-drawer" hidden>
+      <nav class="mobile-nav" aria-label="Mobile Navigation">
+        <a href="#showcase" data-i18n="nav_showcase">Showcase</a>
+        <a href="#capabilities" data-i18n="nav_capabilities">Capabilities</a>
+        <a href="#workflow" data-i18n="nav_workflow">How It Works</a>
+        <a href="#spec" data-i18n="nav_spec">Widget Spec</a>
+        <a href="#getting-started" data-i18n="nav_start">Get Started</a>
+        <a href="https://github.com/abdullah4xx/widget-lab/releases" target="_blank" rel="noopener noreferrer" class="mobile-cta" data-i18n="nav_download">Download APK</a>
+      </nav>
     </div>
   </header>
 
-  <main id="top">
-    <!-- Hero Section with Live Interactive GitHub Snake Canvas -->
-    <section class="hero container">
-      <div class="hero-copy reveal">
-        <div class="eyebrow">
-          <span class="dot"></span>
-          <span>Android 7.0+ · Kotlin · Jetpack Compose</span>
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section id="top" class="hero container">
+      <div class="hero-copy">
+        <div class="status-pill">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span class="mono" data-i18n="hero_pill">Android 7.0+ · Kotlin · Jetpack Compose · widget-spec v1</span>
         </div>
-        <h1>
-          ودجت أندرويد حية<br />
-          <span class="muted-headline">ببساطة ملف JSON واحد.</span>
+
+        <h1 class="hero-title" data-i18n="hero_title">
+          Declarative Android widgets,<br />
+          <span class="title-muted">engineered from pure JSON.</span>
         </h1>
-        <p class="hero-lead">
-          استورد وصف الودجت، تحقّق منه فوراً، عدّل الألوان والشفافية من داخل التطبيق، وثبّتها كودجت حقيقية على الشاشة الرئيسية بتصميم هادئ مريح للعين.
+
+        <p class="hero-lead" data-i18n="hero_lead">
+          Import <code>.widget.json</code> or <code>.widgetpack</code> archives, validate every pointer strictly with zero script execution, tune parameters visually in dark studio precision, and pin live animated widgets to your Android home screen.
         </p>
-        <div class="hero-ctas">
-          <a id="heroDownloadBtn" href="#download" class="btn btn-primary">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+
+        <div class="hero-actions">
+          <a href="https://github.com/abdullah4xx/widget-lab/releases" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            <span>تحميل APK</span>
+            <span data-i18n="cta_download">Download APK Release</span>
           </a>
           <a href="#spec" class="btn btn-secondary">
-            <span>صيغة widget-spec v1</span>
+            <span data-i18n="cta_explore_spec">Explore widget-spec v1</span>
+          </a>
+          <a href="https://github.com/abdullah4xx/widget-lab" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">
+            <span data-i18n="cta_github">View on GitHub</span>
           </a>
         </div>
-        <div class="hero-meta">
-          <span>بدون توكن GitHub</span>
-          <span class="sep">·</span>
-          <span>بيانات فقط بلا كود تنفيذي</span>
-          <span class="sep">·</span>
-          <span>أحادية هادئة RTL</span>
-        </div>
+
+        <ul class="hero-facts">
+          <li data-i18n="fact_1">Zero JavaScript or external URLs inside specs</li>
+          <li data-i18n="fact_2">Public GitHub contributions without API tokens</li>
+          <li data-i18n="fact_3">RemoteViews ViewFlipper + Binder IPC budget guard</li>
+        </ul>
       </div>
 
-      <!-- Live Interactive Widget Demo Card -->
-      <div class="hero-stage reveal delay-1">
-        <div class="stage-frame">
-          <div class="stage-topbar">
-            <span class="stage-caption">معاينة حية لودجت GitHub Snake</span>
-            <span class="stage-badge mono">24×7 · 400×200</span>
+      <!-- Original Animated SVG Studio Centerpiece -->
+      <div class="hero-visual">
+        <div class="visual-card">
+          <div class="visual-card-bar">
+            <span class="mono visual-label" data-i18n="hero_svg_label">LIVE DECLARATIVE PIPELINE</span>
+            <span class="mono visual-tag">SVG + CSS</span>
           </div>
+          <img src="./assets/brand/widget-lab-animated.svg" alt="Animated illustration showing declarative widget-spec JSON layers flowing through the Widget Lab renderer onto an Android home-screen widget canvas" class="hero-animated-svg" width="880" height="420" />
+        </div>
+      </div>
+    </section>
 
-          <div class="widget-demo-card" dir="ltr">
-            <div class="widget-header">
-              <div class="widget-user">
-                <svg class="octocat" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+    <!-- Product Showcase: Interactive Engine Simulator + Real Rendered Assets -->
+    <section id="showcase" class="section container">
+      <div class="section-head reveal">
+        <span class="section-kicker mono" data-i18n="showcase_kicker">AUTHENTIC OUTPUTS &amp; STUDIO UI</span>
+        <h2 data-i18n="showcase_title">Built-in renderer outputs &amp; real Obsidian Studio screens</h2>
+        <p data-i18n="showcase_desc">Every widget and screenshot below comes straight from Widget Lab's Kotlin engine and Jetpack Compose interface. Click any screen or widget to inspect it full-size.</p>
+      </div>
+
+      <!-- Interactive Canvas Preview Stage -->
+      <div class="interactive-stage reveal">
+        <div class="stage-meta">
+          <div>
+            <h3 data-i18n="sim_title">Interactive GitHub Snake Preview</h3>
+            <p data-i18n="sim_desc">Preview how Widget Lab sweeps a 24×7 contribution grid with a 4-segment tapered snake across different launcher wallpapers.</p>
+          </div>
+          <div class="stage-controls">
+            <div class="backdrop-switch" role="group" aria-label="Preview backdrop">
+              <button class="bg-pill active" data-backdrop="grid" type="button" data-i18n="bg_grid">Grid</button>
+              <button class="bg-pill" data-backdrop="dark" type="button" data-i18n="bg_dark">Dark</button>
+              <button class="bg-pill" data-backdrop="slate" type="button" data-i18n="bg_slate">Slate</button>
+            </div>
+            <button id="replaySnakeBtn" class="btn btn-secondary btn-sm" type="button">
+              <svg class="replay-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+                <path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"></path>
+                <path d="M3 21v-5h5"></path>
+              </svg>
+              <span data-i18n="btn_replay">Replay</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="preview-well backdrop-grid" id="previewWell">
+          <div class="widget-sim-card" dir="ltr">
+            <div class="sim-card-top">
+              <div class="sim-user">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                   <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.13-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
                 </svg>
                 <span>abdullah4xx</span>
               </div>
-              <button id="replaySnakeBtn" class="replay-pill" type="button" aria-label="إعادة تشغيل حركة الثعبان">
-                <svg class="replay-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"></path>
-                  <path d="M21 3v5h-5"></path>
-                  <path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"></path>
-                  <path d="M3 21v-5h5"></path>
-                </svg>
-                <span>Replay</span>
-              </button>
+              <span class="sim-status mono" id="snakeStatus">Eating: 0%</span>
             </div>
-            <canvas id="snakeCanvas" width="720" height="228" aria-label="شبكة مساهمات GitHub مع حركة ثعبان أحمر"></canvas>
+            <canvas id="snakeCanvas" width="760" height="234" aria-label="Interactive GitHub contribution grid and snake animation"></canvas>
           </div>
+        </div>
+      </div>
 
-          <div class="stage-footer">
-            <span class="mono" id="snakeStatus">Progress: 0%</span>
-            <span>اضغط Replay لإعادة الدورة</span>
-          </div>
+      <!-- Real Rendered Widget Gallery + App Screenshots -->
+      <div class="gallery-block reveal">
+        <div class="gallery-subhead">
+          <h3 data-i18n="gallery_screens_title">Real Android App Screens (Obsidian Creative Studio)</h3>
+          <span class="mono gallery-hint" data-i18n="gallery_zoom_hint">Click any visual to zoom</span>
+        </div>
+
+        <div class="screens-grid">
+          <button class="media-card screen-card lightbox-trigger" type="button" data-full="./assets/screenshots/screen-studio.png" data-caption-en="Studio Library — Search, filter chips, multi-backdrop live preview stage, and one-tap widget pinning." data-caption-ar="مكتبة الاستوديو — بحث سريع، فلاتر ذكية، معاينة حية على خلفيات متعددة، وتثبيت مباشر.">
+            <img src="./assets/screenshots/screen-studio.png" alt="Widget Lab Studio Library screen in dark Obsidian theme" loading="lazy" />
+            <span class="media-caption">
+              <strong data-i18n="cap_studio_t">Studio Library</strong>
+              <span data-i18n="cap_studio_d">Filter, search &amp; live stage</span>
+            </span>
+          </button>
+
+          <button class="media-card screen-card lightbox-trigger" type="button" data-full="./assets/screenshots/screen-editor.png" data-caption-en="Live Parameter Editor — Frame scrubber, KB/frame readout, opacity slider, and HSV/Alpha/HEX color picker." data-caption-ar="محرر الخصائص الحي — شريط إطارات، قراءة الذاكرة لكل إطار، منتقي ألوان HSV/HEX، والتحكم بالشفافية.">
+            <img src="./assets/screenshots/screen-editor.png" alt="Widget Lab Live Parameter Editor screen with frame scrubber and HSV picker" loading="lazy" />
+            <span class="media-caption">
+              <strong data-i18n="cap_editor_t">Parameter Editor</strong>
+              <span data-i18n="cap_editor_d">Live scrubber &amp; HSV controls</span>
+            </span>
+          </button>
+
+          <button class="media-card screen-card lightbox-trigger" type="button" data-full="./assets/screenshots/screen-import.png" data-caption-en="Guided 4-Step Import — Load .widget.json or .widgetpack ZIPs, paste from clipboard, or receive Android Share intents." data-caption-ar="معالج الاستيراد الموجّه — استيراد ملفات .widget.json وحزم .widgetpack أو اللصق والمشاركة.">
+            <img src="./assets/screenshots/screen-import.png" alt="Widget Lab 4-step Import and JSON validation screen" loading="lazy" />
+            <span class="media-caption">
+              <strong data-i18n="cap_import_t">Guided Import</strong>
+              <span data-i18n="cap_import_d">4-step validation workflow</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="gallery-subhead widget-subhead">
+          <h3 data-i18n="gallery_widgets_title">Built-in Templates Rendered by WidgetRenderer</h3>
+          <span class="mono gallery-hint">4×2 · 2×2 · 4×1</span>
+        </div>
+
+        <div class="widgets-showcase-grid">
+          <button class="media-card widget-shot wide-shot lightbox-trigger" type="button" data-full="./assets/screenshots/widget-github-snake.png" data-caption-en="GitHub Contributions + Snake (4×2) — Rendered directly by WidgetRenderer." data-caption-ar="ستريك GitHub + الثعبان (4×2) — ناتج رسم فعلي من محرك WidgetRenderer.">
+            <img src="./assets/screenshots/widget-github-snake.png" alt="GitHub Snake 4x2 widget rendered bitmap" loading="lazy" />
+            <span class="media-caption">
+              <strong data-i18n="w_snake_t">GitHub Snake · 4×2</strong>
+              <span class="mono">github.days + snake</span>
+            </span>
+          </button>
+
+          <button class="media-card widget-shot wide-shot lightbox-trigger" type="button" data-full="./assets/screenshots/widget-dev-radar.png" data-caption-en="Developer Radar (4×2) — Clock, battery, GitHub grid, snake, and streak ring." data-caption-ar="رادار المطور الشامل (4×2) — ساعة، بطارية، شبكة مساهمات، ثعبان، وحلقة الستريك.">
+            <img src="./assets/screenshots/widget-dev-radar.png" alt="Developer Radar 4x2 widget rendered bitmap" loading="lazy" />
+            <span class="media-caption">
+              <strong data-i18n="w_radar_t">Dev Radar · 4×2</strong>
+              <span class="mono">github + time + battery</span>
+            </span>
+          </button>
+
+          <button class="media-card widget-shot lightbox-trigger" type="button" data-full="./assets/screenshots/widget-streak-compact.png" data-caption-en="Compact GitHub Streak (2×2) — Square widget with live streak counter and snake sweep." data-caption-ar="ستريك GitHub مصغر (2×2) — بطاقة مربعة مدمجة مع الثعبان.">
+            <img src="./assets/screenshots/widget-streak-compact.png" alt="Compact GitHub Streak 2x2 widget" loading="lazy" />
+            <span class="media-caption">
+              <strong data-i18n="w_compact_t">Compact Streak · 2×2</strong>
+            </span>
+          </button>
+
+          <button class="media-card widget-shot lightbox-trigger" type="button" data-full="./assets/screenshots/widget-orbit-pulse.png" data-caption-en="Orbit Power &amp; Time (2×2) — Orbiting battery indicator and live clock." data-caption-ar="مدار الطاقة والوقت (2×2) — مؤشر شحن مداري وساعة رقمية.">
+            <img src="./assets/screenshots/widget-orbit-pulse.png" alt="Orbit Pulse 2x2 widget" loading="lazy" />
+            <span class="media-caption">
+              <strong data-i18n="w_orbit_t">Orbit Pulse · 2×2</strong>
+            </span>
+          </button>
+
+          <button class="media-card widget-shot lightbox-trigger" type="button" data-full="./assets/screenshots/widget-focus-wave.png" data-caption-en="Focus Wave Card (2×2) — Calm SVG wave layers with clock and weekday." data-caption-ar="بطاقة التركيز والأمواج (2×2) — أمواج SVG هادئة مع الساعة.">
+            <img src="./assets/screenshots/widget-focus-wave.png" alt="Focus Wave 2x2 widget" loading="lazy" />
+            <span class="media-caption">
+              <strong data-i18n="w_focus_t">Focus Wave · 2×2</strong>
+            </span>
+          </button>
+
+          <button class="media-card widget-shot wide-shot lightbox-trigger" type="button" data-full="./assets/screenshots/widget-toolbar-quick.png" data-caption-en="Quick Status Toolbar (4×1) — Compact bar displaying battery, clock, and current streak." data-caption-ar="شريط أدوات سريع (4×1) — شريط مدمج للبطارية والساعة والستريك.">
+            <img src="./assets/screenshots/widget-toolbar-quick.png" alt="Quick Status Toolbar 4x1 widget" loading="lazy" />
+            <span class="media-caption">
+              <strong data-i18n="w_toolbar_t">Quick Toolbar · 4×1</strong>
+            </span>
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- Studio Hero Visual Band -->
-    <section class="container visual-band reveal">
-      <div class="visual-frame">
-        <img src="assets/hero.jpg" alt="عرض جمالي لواجهة Widget Lab الهادئة بالأبيض والأسود" class="parallax-img" />
-      </div>
-    </section>
-
-    <!-- Bento Features Section -->
-    <section id="features" class="section container">
+    <!-- Capabilities Asymmetric Studio Grid -->
+    <section id="capabilities" class="section container">
       <div class="section-head reveal">
-        <span class="section-kicker">الهندسة والبساطة</span>
-        <h2>كل ما تحتاجه لبناء ودجت متقنة</h2>
-        <p>تجربة هادئة واضحة بلا إضافات مزعجة — كل عنصر يؤدي دوراً محدداً بدقة.</p>
+        <span class="section-kicker mono" data-i18n="cap_kicker">ENGINEERING CAPABILITIES</span>
+        <h2 data-i18n="cap_title">Built for predictable rendering, not template lock-in</h2>
+        <p data-i18n="cap_desc">Every feature below maps directly to verified Kotlin modules in the repository.</p>
       </div>
 
-      <div class="bento-grid">
-        <article class="bento-card bento-wide reveal">
-          <div class="card-icon">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="11" height="8" rx="2"></rect>
-              <rect x="16" y="3" width="5" height="8" rx="2"></rect>
-              <rect x="3" y="13" width="5" height="8" rx="2"></rect>
-              <rect x="10" y="13" width="11" height="8" rx="2"></rect>
-            </svg>
+      <div class="studio-bento">
+        <article class="bento-item bento-feature reveal">
+          <div class="item-top">
+            <span class="item-index mono">01</span>
+            <span class="item-chip mono">DATA-ONLY SPEC</span>
           </div>
-          <h3>ودجت حقيقية على الشاشة الرئيسية</h3>
-          <p>مبنية على <code>AppWidgetProvider</code> و<code>RemoteViews</code> بدعم كامل لزوايا النظام المدوّرة في Android 12+ وتحديث المقاسات ديناميكياً ومعاينة فعلية داخل منتقي الودجت.</p>
+          <h3 data-i18n="c1_t">Declarative JSON &amp; Hardened Packs</h3>
+          <p data-i18n="c1_d">Accepts strict <code>.widget.json</code> files (≤ 512 KB) and <code>.widgetpack</code> ZIP archives (≤ 8 MB, ≤ 64 entries) with zip-slip checks, zero JavaScript, zero HTML, and zero external URL fetches inside specs.</p>
         </article>
 
-        <article class="bento-card reveal delay-1">
-          <div class="card-icon">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 12l2 2 4-4"></path>
-              <path d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"></path>
-            </svg>
+        <article class="bento-item reveal">
+          <div class="item-top">
+            <span class="item-index mono">02</span>
+            <span class="item-chip mono">HSV · ALPHA · HEX</span>
           </div>
-          <h3>آمنة ومغلقة تماماً</h3>
-          <p>ملف الودجت وصف بيانات فقط — لا تنفيذ كود، لا سكريبتات، ولا روابط خارجية. مع فحص دقيق لمسارات JSON قبل الحفظ.</p>
+          <h3 data-i18n="c2_t">Auto-Generated Parameter Studio</h3>
+          <p data-i18n="c2_d">Every <code>params</code> key generates grouped sliders, switches, choice pills, text fields, and HSV/Alpha pickers alongside a multi-backdrop live stage and frame scrubber.</p>
         </article>
 
-        <article class="bento-card reveal">
-          <div class="card-icon">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M12 3v18"></path>
-              <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" opacity="0.2"></path>
-            </svg>
+        <article class="bento-item reveal">
+          <div class="item-top">
+            <span class="item-index mono">03</span>
+            <span class="item-chip mono">JSON POINTERS</span>
           </div>
-          <h3>تحكم فوري بالشفافية والألوان</h3>
-          <p>محرر يولّد أدوات التعديل تلقائياً من <code>params</code> مع معاينة حية على عدة خلفيات للتحقق من الشفافية والوضوح.</p>
+          <h3 data-i18n="c3_t">Full-List Validator &amp; AI Fix Prompt</h3>
+          <p data-i18n="c3_d"><code>SpecValidator</code> collects every issue in one pass with exact paths like <code>/layers/2/fill</code> and formats a ready-to-paste repair prompt for any LLM.</p>
         </article>
 
-        <article class="bento-card bento-wide reveal delay-1">
-          <div class="card-icon">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="16 18 22 12 16 6"></polyline>
-              <polyline points="8 6 2 12 8 18"></polyline>
-            </svg>
+        <article class="bento-item reveal">
+          <div class="item-top">
+            <span class="item-index mono">04</span>
+            <span class="item-chip mono">NO TOKEN NEEDED</span>
           </div>
-          <h3>برومبت مختصر يركّز على اللغات والصيغة</h3>
-          <p>بضغطة زر تحصل على برومبت واضح وخفيف يخبر أي نموذج ذكاء اصطناعي باللغات والمعايير المدعومة فقط (<code>JSON</code> و<code>SVG paths</code> و<code>widget-spec v1</code>) دون حشو.</p>
+          <h3 data-i18n="c4_t">Public GitHub + Time &amp; Battery Data</h3>
+          <p data-i18n="c4_d">Reads public GitHub contribution graphs via HTTPS <code>HttpURLConnection</code> without OAuth tokens, paired with live local time and battery bindings refreshed by <code>JobScheduler</code>.</p>
+        </article>
+
+        <article class="bento-item bento-feature reveal">
+          <div class="item-top">
+            <span class="item-index mono">05</span>
+            <span class="item-chip mono">BINDER IPC GUARD</span>
+          </div>
+          <h3 data-i18n="c5_t">Real Home-Screen RemoteViews + Memory Budget</h3>
+          <p data-i18n="c5_d">Computes safe frame counts using <code>6 × ScreenW × ScreenH × safety</code>, switches opaque widgets to <code>RGB_565</code> to halve RAM, scales dimensions proportionally inside Android's 1 MB Binder cap, and plays smooth <code>ViewFlipper</code> animations with Android 12+ rounded corners.</p>
+        </article>
+
+        <article class="bento-item reveal">
+          <div class="item-top">
+            <span class="item-index mono">06</span>
+            <span class="item-chip mono">TELEMETRY</span>
+          </div>
+          <h3 data-i18n="c6_t">Diagnostics &amp; Render Benchmark</h3>
+          <p data-i18n="c6_d">Includes live device screen metrics, N2 render timing benchmarks, launcher/ColorOS background hints, and searchable runtime logs.</p>
         </article>
       </div>
     </section>
 
-    <!-- Interactive Spec Explorer -->
+    <!-- How It Works -->
+    <section id="workflow" class="section container">
+      <div class="section-head reveal">
+        <span class="section-kicker mono" data-i18n="wf_kicker">WORKFLOW</span>
+        <h2 data-i18n="wf_title">Four steps from spec to Android home screen</h2>
+      </div>
+
+      <ol class="steps-grid">
+        <li class="step-card reveal">
+          <span class="step-num mono">01</span>
+          <h3 data-i18n="s1_t">Create or Import</h3>
+          <p data-i18n="s1_d">Open a <code>.widget.json</code> or <code>.widgetpack</code>, paste clipboard JSON, share directly from another app, or copy a scoped prompt from Prompt Designer.</p>
+        </li>
+        <li class="step-card reveal">
+          <span class="step-num mono">02</span>
+          <h3 data-i18n="s2_t">Validate Strictly</h3>
+          <p data-i18n="s2_d">Verify syntax, supported layers, <code>$param</code> bindings, and SVG commands cleanly before saving to your library.</p>
+        </li>
+        <li class="step-card reveal">
+          <span class="step-num mono">03</span>
+          <h3 data-i18n="s3_t">Customize Live</h3>
+          <p data-i18n="s3_d">Tune colors, corner radius, background opacity, and animation playback speed with real KB-per-frame telemetry.</p>
+        </li>
+        <li class="step-card reveal">
+          <span class="step-num mono">04</span>
+          <h3 data-i18n="s4_t">Pin &amp; Sync</h3>
+          <p data-i18n="s4_d">Pin through <code>WidgetLabProvider</code> with configurable <code>onTap</code> behavior and automatic background sync via <code>JobScheduler</code>.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Architecture Diagram & Spec Explorer -->
     <section id="spec" class="section container">
       <div class="section-head reveal">
-        <span class="section-kicker">صيغة widget-spec v1</span>
-        <h2>لغات واضحة ومباشرة</h2>
-        <p>كل ما يقرؤه المحرك معرّف بدقة في JSON نقي ومسارات SVG قياسية.</p>
+        <span class="section-kicker mono" data-i18n="spec_kicker">ARCHITECTURE &amp; SCHEMA</span>
+        <h2 data-i18n="spec_title">Inside the `widget-spec` v1 pipeline</h2>
+        <p data-i18n="spec_desc">Strict declarative parsing, deterministic frame synthesis, and safe Android Binder IPC delivery.</p>
       </div>
 
+      <!-- Inline Architectural Diagram SVG -->
+      <div class="arch-card reveal">
+        <svg viewBox="0 0 960 220" width="960" height="220" class="arch-svg" role="img" aria-label="Architecture diagram: Spec file to SpecValidator, ExpressionResolver, WidgetRenderer, FrameBudget, and WidgetLabProvider">
+          <rect x="1" y="1" width="958" height="218" rx="16" fill="#141617" stroke="#292E2D"/>
+          <!-- Node 1 -->
+          <g transform="translate(24, 52)">
+            <rect width="152" height="116" rx="12" fill="#1B1E1F" stroke="#292E2D"/>
+            <text x="16" y="34" font-family="'JetBrains Mono', monospace" font-size="11" fill="#C5F36A">01 INPUT</text>
+            <text x="16" y="60" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#F2F4F3">.widget.json</text>
+            <text x="16" y="82" font-family="Inter, sans-serif" font-size="12" fill="#A1AAA6">.widgetpack ZIP</text>
+            <text x="16" y="99" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#69716D">≤ 512KB / 8MB</text>
+          </g>
+          <path d="M176 110 L208 110" stroke="#C5F36A" stroke-width="2" stroke-dasharray="4 4"/>
+          <!-- Node 2 -->
+          <g transform="translate(208, 52)">
+            <rect width="164" height="116" rx="12" fill="#1B1E1F" stroke="#292E2D"/>
+            <text x="16" y="34" font-family="'JetBrains Mono', monospace" font-size="11" fill="#A8D98A">02 VALIDATE</text>
+            <text x="16" y="60" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#F2F4F3">SpecValidator</text>
+            <text x="16" y="82" font-family="Inter, sans-serif" font-size="12" fill="#A1AAA6">JSON Pointers</text>
+            <text x="16" y="99" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#69716D">Zero code exec</text>
+          </g>
+          <path d="M372 110 L404 110" stroke="#292E2D" stroke-width="2"/>
+          <!-- Node 3 -->
+          <g transform="translate(404, 52)">
+            <rect width="164" height="116" rx="12" fill="#1B1E1F" stroke="#292E2D"/>
+            <text x="16" y="34" font-family="'JetBrains Mono', monospace" font-size="11" fill="#C5F36A">03 RESOLVE</text>
+            <text x="16" y="60" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#F2F4F3">Expression + Data</text>
+            <text x="16" y="82" font-family="Inter, sans-serif" font-size="12" fill="#A1AAA6">$params &amp; {sources}</text>
+            <text x="16" y="99" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#69716D">github · time · bat</text>
+          </g>
+          <path d="M568 110 L600 110" stroke="#292E2D" stroke-width="2"/>
+          <!-- Node 4 -->
+          <g transform="translate(600, 52)">
+            <rect width="158" height="116" rx="12" fill="#1B1E1F" stroke="#292E2D"/>
+            <text x="16" y="34" font-family="'JetBrains Mono', monospace" font-size="11" fill="#C5F36A">04 SYNTHESIS</text>
+            <text x="16" y="60" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#F2F4F3">WidgetRenderer</text>
+            <text x="16" y="82" font-family="Inter, sans-serif" font-size="12" fill="#A1AAA6">8 layer primitives</text>
+            <text x="16" y="99" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#69716D">FrameBudget guard</text>
+          </g>
+          <path d="M758 110 L790 110" stroke="#C5F36A" stroke-width="2" stroke-dasharray="4 4"/>
+          <!-- Node 5 -->
+          <g transform="translate(790, 52)">
+            <rect width="146" height="116" rx="12" fill="#222627" stroke="#C5F36A" stroke-opacity="0.5"/>
+            <text x="16" y="34" font-family="'JetBrains Mono', monospace" font-size="11" fill="#C5F36A">05 LAUNCHER</text>
+            <text x="16" y="60" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#F2F4F3">RemoteViews</text>
+            <text x="16" y="82" font-family="Inter, sans-serif" font-size="12" fill="#A1AAA6">ViewFlipper loop</text>
+            <text x="16" y="99" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#69716D">JobScheduler sync</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Interactive Code Explorer -->
       <div class="spec-panel reveal">
         <div class="spec-toolbar">
-          <div class="spec-tabs" role="tablist" aria-label="عرض المواصفات">
-            <button class="spec-tab active" data-tab="format" role="tab" aria-selected="true" type="button">الصيغة واللغات</button>
-            <button class="spec-tab" data-tab="sample" role="tab" aria-selected="false" type="button">نموذج JSON</button>
-            <button class="spec-tab" data-tab="prompt" role="tab" aria-selected="false" type="button">البرومبت المختصر</button>
+          <div class="spec-tabs" role="tablist" aria-label="widget-spec documentation tabs">
+            <button class="spec-tab active" data-tab="sample" role="tab" aria-selected="true" type="button" data-i18n="tab_sample">JSON Example</button>
+            <button class="spec-tab" data-tab="primitives" role="tab" aria-selected="false" type="button" data-i18n="tab_primitives">Layers &amp; Bindings</button>
+            <button class="spec-tab" data-tab="prompt" role="tab" aria-selected="false" type="button" data-i18n="tab_prompt">AI Prompt Contract</button>
+            <button class="spec-tab" data-tab="limits" role="tab" aria-selected="false" type="button" data-i18n="tab_limits">Engine Limits</button>
           </div>
           <button id="copySpecBtn" class="copy-btn" type="button">
-            <span id="copySpecLabel">نسخ</span>
+            <span id="copySpecLabel" data-i18n="btn_copy">Copy</span>
           </button>
         </div>
         <pre class="code-box mono" dir="ltr"><code id="specCode"></code></pre>
       </div>
     </section>
 
-    <!-- Modular Visual System Gallery -->
-    <section id="gallery" class="section container">
-      <div class="split-showcase">
-        <div class="split-copy reveal">
-          <span class="section-kicker">النظام البصري</span>
-          <h2>هادئ، متوازن، ومريح للعين</h2>
-          <p>
-            نظام ألوان أحادي مدروس يتدرج بنعومة بين الأسود المطفي والأبيض الناعم والرمادي المحايد، مع دعم مقاسات الودجت الرسمية في أندرويد.
-          </p>
-          <ul class="clean-metrics">
-            <li>
-              <strong class="mono">4×1</strong>
-              <span>شريط أدوات سريع مدمج</span>
-            </li>
-            <li>
-              <strong class="mono">2×2</strong>
-              <span>بطاقة مضغوطة للوقت أو الستريك</span>
-            </li>
-            <li>
-              <strong class="mono">4×2</strong>
-              <span>شبكة مساهمات GitHub كاملة</span>
-            </li>
-          </ul>
-        </div>
-        <div class="split-media reveal delay-1">
-          <img src="assets/bento.jpg" alt="نظام بطاقات ودجت معماري بالأسود والأبيض والرمادي" />
-        </div>
-      </div>
-    </section>
+    <!-- Getting Started / Installation -->
+    <section id="getting-started" class="section container">
+      <div class="cta-panel reveal">
+        <div class="cta-copy">
+          <img src="./assets/brand/widget-lab-mark.svg" alt="" width="56" height="56" class="cta-mark" />
+          <h2 data-i18n="start_title">Install Widget Lab or build from source</h2>
+          <p data-i18n="start_desc">Download the APK published by GitHub Actions in Releases, read the full bilingual documentation, or build locally with Gradle and JDK 17.</p>
 
-    <!-- Download & Releases CTA -->
-    <section id="download" class="section container">
-      <div class="cta-card reveal">
-        <img src="assets/icon.png" alt="أيقونة Widget Lab" class="cta-icon" />
-        <h2>جاهز لتجربة Widget Lab؟</h2>
-        <p>حمّل أحدث ملف APK مباشرة من GitHub Releases، أو ابنِ المشروع محلياً بأمر Gradle واحد.</p>
-        <div class="cta-buttons">
-          <a id="ctaReleaseBtn" href="https://github.com" class="btn btn-primary" target="_blank" rel="noopener">
-            <span>فتح GitHub Releases</span>
-          </a>
-          <a id="ctaRepoBtn" href="https://github.com" class="btn btn-secondary" target="_blank" rel="noopener">
-            <span>تصفح السورس كود</span>
-          </a>
+          <div class="cta-buttons">
+            <a href="https://github.com/abdullah4xx/widget-lab/releases" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="start_btn_release">Open GitHub Releases</span>
+            </a>
+            <a href="https://github.com/abdullah4xx/widget-lab/blob/main/README.md" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="start_btn_readme_en">English README</span>
+            </a>
+            <a href="https://github.com/abdullah4xx/widget-lab/blob/main/README.ar.md" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="start_btn_readme_ar">الوثائق العربية</span>
+            </a>
+          </div>
         </div>
-        <div class="cli-pill mono" dir="ltr">./gradlew :app:assembleDebug</div>
+
+        <div class="cli-card" dir="ltr">
+          <div class="cli-header">
+            <span class="mono">GRADLE BUILD &amp; TESTS</span>
+            <button id="copyCliBtn" class="copy-btn copy-btn-sm" type="button" data-i18n="btn_copy">Copy</button>
+          </div>
+          <pre class="cli-code mono"><code>./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest</code></pre>
+          <p class="cli-meta mono">minSdk 24 · targetSdk 37 · INTERNET &amp; ACCESS_NETWORK_STATE only</p>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="footer container">
-    <div class="footer-inner">
-      <div class="footer-brand">
-        <img src="assets/icon.png" alt="" width="20" height="20" />
-        <span>Widget Lab</span>
+    <div class="footer-grid">
+      <div class="footer-brand-col">
+        <div class="footer-brand">
+          <img src="./assets/brand/widget-lab-mark.svg" alt="" width="24" height="24" />
+          <span>Widget Lab</span>
+        </div>
+        <p data-i18n="footer_summary">Declarative Android home-screen widget studio built with Kotlin, Jetpack Compose, and widget-spec v1.</p>
       </div>
-      <p>مشروع أندرويد شخصي · واجهة عربية RTL · ألوان أحادية هادئة</p>
+
+      <div class="footer-links-col">
+        <a href="https://github.com/abdullah4xx/widget-lab" target="_blank" rel="noopener noreferrer" data-i18n="footer_repo">Repository</a>
+        <a href="https://github.com/abdullah4xx/widget-lab/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer_releases">Releases</a>
+        <a href="https://github.com/abdullah4xx/widget-lab/blob/main/README.md" target="_blank" rel="noopener noreferrer">README (EN)</a>
+        <a href="https://github.com/abdullah4xx/widget-lab/blob/main/README.ar.md" target="_blank" rel="noopener noreferrer">README (AR)</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="mono" data-i18n="footer_license">No open-source LICENSE file is currently declared in this repository.</span>
+      <span class="mono">github.com/abdullah4xx/widget-lab</span>
     </div>
   </footer>
 
-  <script src="app.js"></script>
+  <!-- Accessible Image Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxCaption" hidden>
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox-content">
+      <button id="lightboxClose" class="lightbox-close" type="button" aria-label="Close zoomed preview">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <img id="lightboxImg" src="" alt="" />
+      <p id="lightboxCaption" class="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
 </body>
 </html>

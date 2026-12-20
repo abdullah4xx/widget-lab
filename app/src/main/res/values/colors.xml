@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_green">#FF146C2E</color>
-    <color name="brand_green_light">#FF5AD47A</color>
-    <color name="surface_dark">#FF111312</color>
-    <color name="surface_light">#FFF6F7F6</color>
+    <color name="obsidian_bg">#FF0B0C0D</color>
+    <color name="obsidian_surface_primary">#FF141617</color>
+    <color name="obsidian_surface_secondary">#FF1B1E1F</color>
+    <color name="obsidian_accent">#FFC5F36A</color>
+    <color name="obsidian_text_primary">#FFF2F4F3</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

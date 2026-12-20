@@ -11,12 +11,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,27 +18,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.DesignServices
-import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.DesignServices
-import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -56,17 +33,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.data.ThemeMode
 import com.example.ui.WidgetLabViewModel
+import com.example.ui.design.colors.ObsidianColors
+import com.example.ui.design.components.ObsidianSnackbarHost
+import com.example.ui.design.motion.ObsidianMotion
+import com.example.ui.navigation.LabTab
+import com.example.ui.navigation.ObsidianBottomBar
+import com.example.ui.navigation.ObsidianSideRail
+import com.example.ui.navigation.SecondaryRoute
 import com.example.ui.screens.DiagnosticsScreen
 import com.example.ui.screens.EditorScreen
 import com.example.ui.screens.ImportScreen
@@ -74,24 +54,6 @@ import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.PromptScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.WidgetLabTheme
-import com.example.ui.theme.isThemeDark
-
-private enum class LabTab(
-    val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
-    val testTag: String,
-) {
-    STUDIO("الاستوديو", Icons.Filled.Widgets, Icons.Outlined.Widgets, "tab_library"),
-    IMPORT("استيراد", Icons.Filled.AddCircle, Icons.Outlined.AddCircleOutline, "tab_import"),
-    PROMPT("المصمم", Icons.Filled.DesignServices, Icons.Outlined.DesignServices, "tab_prompt"),
-}
-
-private enum class SecondaryRoute {
-    NONE,
-    DIAGNOSTICS,
-    SETTINGS,
-}
 
 class MainActivity : ComponentActivity() {
     private val viewModel: WidgetLabViewModel by viewModels()
@@ -99,36 +61,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+        )
         handleShareIntent(intent)
 
         setContent {
-            val state by viewModel.uiState.collectAsStateWithLifecycle()
-            val dark = isThemeDark(state.settings.themeMode)
-
-            LaunchedEffect(dark) {
-                enableEdgeToEdge(
-                    statusBarStyle = if (dark) {
-                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
-                    },
-                    navigationBarStyle = if (dark) {
-                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
-                    },
-                )
-            }
-
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                WidgetLabTheme(
-                    themeMode = state.settings.themeMode,
-                    useDynamicColor = state.settings.useDynamicColor,
-                ) {
+                WidgetLabTheme {
                     WidgetLabRoot(
                         viewModel = viewModel,
-                        isDarkTheme = dark,
                         jumpToImport = incomingShareSignal.value,
                         onJumpHandled = { incomingShareSignal.value = false },
                     )
@@ -157,7 +100,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun WidgetLabRoot(
     viewModel: WidgetLabViewModel,
-    isDarkTheme: Boolean,
     jumpToImport: Boolean,
     onJumpHandled: () -> Unit,
 ) {
@@ -225,45 +167,20 @@ private fun WidgetLabRoot(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(ObsidianColors.MainBackground),
     ) {
         val useRail = maxWidth >= 600.dp
 
         Scaffold(
             containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { ObsidianSnackbarHost(snackbarHostState) },
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (!useRail && showChromeNav) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
-                    ) {
-                        LabTab.entries.forEach { tab ->
-                            val selected = tab == activeTab
-                            val iconScale by animateFloatAsState(
-                                targetValue = if (selected) 1.14f else 1f,
-                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-                                label = "nav_icon_scale",
-                            )
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { activeTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label,
-                                        modifier = Modifier.graphicsLayer {
-                                            scaleX = iconScale
-                                            scaleY = iconScale
-                                        },
-                                    )
-                                },
-                                label = { Text(tab.label, maxLines = 1) },
-                                modifier = Modifier.testTag(tab.testTag),
-                            )
-                        }
-                    }
+                    ObsidianBottomBar(
+                        activeTab = activeTab,
+                        onSelectTab = { activeTab = it },
+                    )
                 }
             },
         ) { innerPadding ->
@@ -273,26 +190,10 @@ private fun WidgetLabRoot(
                     .padding(innerPadding),
             ) {
                 if (useRail && showChromeNav) {
-                    NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.fillMaxHeight(),
-                    ) {
-                        LabTab.entries.forEach { tab ->
-                            val selected = tab == activeTab
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { activeTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label,
-                                    )
-                                },
-                                label = { Text(tab.label) },
-                                modifier = Modifier.testTag(tab.testTag),
-                            )
-                        }
-                    }
+                    ObsidianSideRail(
+                        activeTab = activeTab,
+                        onSelectTab = { activeTab = it },
+                    )
                 }
 
                 Box(
@@ -310,10 +211,7 @@ private fun WidgetLabRoot(
 
                     AnimatedContent(
                         targetState = navKey,
-                        transitionSpec = {
-                            fadeIn(spring(stiffness = Spring.StiffnessMediumLow))
-                                .togetherWith(fadeOut(spring(stiffness = Spring.StiffnessMedium)))
-                        },
+                        transitionSpec = { ObsidianMotion.screenTransition() },
                         label = "root_navigation_transition",
                     ) { target ->
                         when {
@@ -326,6 +224,7 @@ private fun WidgetLabRoot(
                                     viewModel.closeEditor()
                                 },
                                 onExport = { viewModel.requestExportWidget(it) },
+                                onPinToHome = { viewModel.pinWidgetToHome(it) },
                             )
 
                             target == "diag" -> DiagnosticsScreen(
@@ -346,15 +245,11 @@ private fun WidgetLabRoot(
                                 onSaveSettings = { viewModel.saveSettings(it) },
                                 onTestFetchGithub = { user -> viewModel.fetchGithubNow(user) },
                                 onClearCache = { viewModel.clearFrameCache() },
+                                onOpenDiagnostics = { secondaryRoute = SecondaryRoute.DIAGNOSTICS },
                             )
 
                             activeTab == LabTab.STUDIO -> LibraryScreen(
                                 state = state,
-                                isDarkTheme = isDarkTheme,
-                                onToggleTheme = {
-                                    val nextMode = if (isDarkTheme) ThemeMode.LIGHT else ThemeMode.DARK
-                                    viewModel.saveSettings(state.settings.copy(themeMode = nextMode))
-                                },
                                 onEdit = { viewModel.openEditor(it.id) },
                                 onPinToHome = { viewModel.pinWidgetToHome(it) },
                                 onDuplicate = { viewModel.duplicateWidget(it.id) },
@@ -362,6 +257,7 @@ private fun WidgetLabRoot(
                                 onExport = { viewModel.requestExportWidget(it) },
                                 onDelete = { viewModel.deleteWidget(it.id) },
                                 onRefreshGithub = { userOverride -> viewModel.fetchGithubNow(userOverride) },
+                                onRetryLoad = { viewModel.reloadLibrary() },
                                 onNavigateToImport = { activeTab = LabTab.IMPORT },
                                 onOpenSettings = { secondaryRoute = SecondaryRoute.SETTINGS },
                                 onOpenDiagnostics = { secondaryRoute = SecondaryRoute.DIAGNOSTICS },
@@ -374,6 +270,7 @@ private fun WidgetLabRoot(
                                 },
                                 onDraftChange = { viewModel.updateImportDraft(it) },
                                 onValidate = { viewModel.validateDraft() },
+                                onFormatJson = { viewModel.formatImportJson() },
                                 onSave = {
                                     if (viewModel.saveValidatedDraft()) {
                                         activeTab = LabTab.STUDIO

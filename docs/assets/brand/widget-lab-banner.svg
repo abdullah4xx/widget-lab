@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Widget Lab — Declarative Android Home Screen Widget Studio">
+  <title>Widget Lab — Declarative Android Widget Studio</title>
+  <defs>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#292E2D"/>
+    </pattern>
+    <linearGradient id="bgShade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0C0D"/>
+      <stop offset="100%" stop-color="#141617"/>
+    </linearGradient>
+    <clipPath id="bannerClip">
+      <rect x="0" y="0" width="1200" height="360" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    <rect width="1200" height="360" fill="url(#bgShade)"/>
+    <rect width="1200" height="360" fill="url(#dotGrid)" opacity="0.72"/>
+    <rect x="1" y="1" width="1198" height="358" rx="23" fill="none" stroke="#292E2D" stroke-width="2"/>
+
+    <!-- Left Brand Column -->
+    <g transform="translate(56, 54)">
+      <!-- Emblem -->
+      <rect x="0" y="0" width="60" height="60" rx="16" fill="#141617" stroke="#292E2D" stroke-width="1.5"/>
+      <rect x="9" y="9" width="26" height="17" rx="5.5" fill="#F2F4F3"/>
+      <rect x="13.5" y="14" width="11" height="2.4" rx="1.2" fill="#0B0C0D" opacity="0.88"/>
+      <rect x="13.5" y="18.6" width="17" height="2.2" rx="1.1" fill="#0B0C0D" opacity="0.32"/>
+      <rect x="39" y="9" width="12" height="17" rx="5" fill="#C5F36A"/>
+      <circle cx="45" cy="17.5" r="2.6" fill="#0B0C0D"/>
+      <rect x="9" y="30" width="17" height="21" rx="5.5" fill="#222627" stroke="#292E2D" stroke-width="1"/>
+      <circle cx="15" cy="37" r="1.7" fill="#A1AAA6"/>
+      <circle cx="20" cy="37" r="1.7" fill="#69716D"/>
+      <circle cx="15" cy="42" r="1.7" fill="#C5F36A"/>
+      <circle cx="20" cy="42" r="1.7" fill="#A1AAA6"/>
+      <rect x="30" y="30" width="21" height="21" rx="5.5" fill="#1B1E1F" stroke="#292E2D" stroke-width="1"/>
+      <path d="M34.5 43.5 L38.5 39.5 L42 42 L46.5 36.5" fill="none" stroke="#C5F36A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="46.5" cy="36.5" r="2" fill="#C5F36A"/>
+
+      <!-- Version Pill -->
+      <rect x="78" y="14" width="166" height="32" rx="16" fill="#1B1E1F" stroke="#292E2D" stroke-width="1.2"/>
+      <circle cx="96" cy="30" r="4" fill="#C5F36A"/>
+      <text x="109" y="34" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12.5" font-weight="600" fill="#F2F4F3">widget-spec v1</text>
+
+      <!-- Display Title -->
+      <text x="0" y="124" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="52" font-weight="800" letter-spacing="-1.6" fill="#F2F4F3">Widget Lab</text>
+      <text x="2" y="164" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="400" fill="#A1AAA6">Declarative JSON-to-Home-Screen</text>
+      <text x="2" y="192" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="400" fill="#A1AAA6">Android Widget Studio</text>
+
+      <!-- Capability Chips (Strictly Ground-Truth) -->
+      <g transform="translate(0, 224)">
+        <rect x="0" y="0" width="128" height="32" rx="9" fill="#1B1E1F" stroke="#292E2D"/>
+        <text x="14" y="20" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#C5F36A">8 Layer Types</text>
+
+        <rect x="138" y="0" width="142" height="32" rx="9" fill="#1B1E1F" stroke="#292E2D"/>
+        <text x="152" y="20" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#F2F4F3">AppWidgetProvider</text>
+
+        <rect x="290" y="0" width="118" height="32" rx="9" fill="#1B1E1F" stroke="#292E2D"/>
+        <text x="304" y="20" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#A1AAA6">Zero Code Exec</text>
+      </g>
+    </g>
+
+    <!-- Right Studio Preview Schematic (Static GitHub-Safe Composition) -->
+    <g transform="translate(595, 42)">
+      <!-- Spec Panel Backplate -->
+      <rect x="0" y="18" width="248" height="240" rx="16" fill="#141617" stroke="#292E2D" stroke-width="1.5"/>
+      <rect x="16" y="34" width="68" height="20" rx="6" fill="#222627"/>
+      <text x="26" y="48" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10.5" fill="#C5F36A">.widget.json</text>
+      <text x="16" y="82" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#69716D">{</text>
+      <text x="28" y="102" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#A1AAA6">"format": "widget-spec",</text>
+      <text x="28" y="122" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#A1AAA6">"size": { "cols": 4, "rows": 2 },</text>
+      <text x="28" y="142" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#C5F36A">"onTap": "refresh",</text>
+      <text x="28" y="162" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#F2F4F3">"layers": [</text>
+      <text x="42" y="182" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#A1AAA6">{ "type": "grid" },</text>
+      <text x="42" y="202" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#FF7777">{ "type": "snake" }</text>
+      <text x="28" y="222" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#F2F4F3">]</text>
+      <text x="16" y="242" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" fill="#69716D">}</text>
+
+      <!-- Connector Bus -->
+      <path d="M248 138 L296 138" stroke="#292E2D" stroke-width="2" stroke-dasharray="4 4"/>
+      <circle cx="272" cy="138" r="5" fill="#C5F36A"/>
+
+      <!-- Rendered Android Widget Preview -->
+      <g transform="translate(296, 26)">
+        <rect x="0" y="0" width="258" height="156" rx="22" fill="#1B1E1F" stroke="#C5F36A" stroke-opacity="0.45" stroke-width="1.5"/>
+        <!-- Corner studio handles -->
+        <rect x="-3" y="-3" width="6" height="6" rx="1.5" fill="#C5F36A"/>
+        <rect x="255" y="-3" width="6" height="6" rx="1.5" fill="#C5F36A"/>
+        <rect x="-3" y="153" width="6" height="6" rx="1.5" fill="#C5F36A"/>
+        <rect x="255" y="153" width="6" height="6" rx="1.5" fill="#C5F36A"/>
+
+        <!-- Widget Header -->
+        <circle cx="28" cy="27" r="7" fill="#F2F4F3"/>
+        <text x="42" y="31" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#F2F4F3">github-snake</text>
+        <rect x="180" y="17" width="60" height="20" rx="10" fill="#292E2F" stroke="#292E2D"/>
+        <text x="193" y="31" font-family="'JetBrains Mono', monospace" font-size="10" fill="#F2F4F3">Replay</text>
+
+        <!-- Static 12x5 sample grid + 4-segment snake -->
+        <g transform="translate(21, 52)">
+          <!-- Row 0 -->
+          <rect x="0" y="0" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="18" y="0" width="14" height="14" rx="3" fill="#165B2A"/>
+          <rect x="36" y="0" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="54" y="0" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="72" y="0" width="14" height="14" rx="3" fill="#198038"/>
+          <rect x="90" y="0" width="14" height="14" rx="3" fill="#34C759"/>
+          <rect x="108" y="0" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="126" y="0" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="144" y="0" width="14" height="14" rx="3" fill="#165B2A"/>
+          <rect x="162" y="0" width="14" height="14" rx="3" fill="#34C759"/>
+          <rect x="180" y="0" width="14" height="14" rx="3" fill="#198038"/>
+          <rect x="198" y="0" width="14" height="14" rx="3" fill="#24A148"/>
+          <!-- Row 1 -->
+          <rect x="0" y="18" width="14" height="14" rx="3" fill="#198038"/>
+          <rect x="18" y="18" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="36" y="18" width="14" height="14" rx="3" fill="#34C759"/>
+          <rect x="54" y="18" width="14" height="14" rx="3" fill="#165B2A"/>
+          <rect x="72" y="18" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="90" y="18" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="108" y="18" width="14" height="14" rx="3" fill="#198038"/>
+          <rect x="126" y="18" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="144" y="18" width="14" height="14" rx="3" fill="#34C759"/>
+          <rect x="162" y="18" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="180" y="18" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="198" y="18" width="14" height="14" rx="3" fill="#165B2A"/>
+          <!-- Row 2 with Snake -->
+          <rect x="0" y="36" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="18" y="36" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="36" y="36" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="54" y="36" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="74" y="38" width="10" height="10" rx="3" fill="#EE4044"/>
+          <rect x="91" y="37" width="12" height="12" rx="3.5" fill="#EE4044"/>
+          <rect x="108" y="36" width="14" height="14" rx="4" fill="#EE4044"/>
+          <rect x="126" y="36" width="14" height="14" rx="3" fill="#34C759"/>
+          <rect x="144" y="36" width="14" height="14" rx="3" fill="#198038"/>
+          <rect x="162" y="36" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="180" y="36" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="198" y="36" width="14" height="14" rx="3" fill="#34C759"/>
+          <!-- Row 3 -->
+          <rect x="0" y="54" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="18" y="54" width="14" height="14" rx="3" fill="#198038"/>
+          <rect x="36" y="54" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="54" y="54" width="14" height="14" rx="3" fill="#34C759"/>
+          <rect x="72" y="54" width="14" height="14" rx="3" fill="#165B2A"/>
+          <rect x="90" y="54" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="108" y="54" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="126" y="54" width="14" height="14" rx="3" fill="#198038"/>
+          <rect x="144" y="54" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="162" y="54" width="14" height="14" rx="3" fill="#165B2A"/>
+          <rect x="180" y="54" width="14" height="14" rx="3" fill="#34C759"/>
+          <rect x="198" y="54" width="14" height="14" rx="3" fill="#292E2F"/>
+          <!-- Row 4 -->
+          <rect x="0" y="72" width="14" height="14" rx="3" fill="#165B2A"/>
+          <rect x="18" y="72" width="14" height="14" rx="3" fill="#34C759"/>
+          <rect x="36" y="72" width="14" height="14" rx="3" fill="#198038"/>
+          <rect x="54" y="72" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="72" y="72" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="90" y="72" width="14" height="14" rx="3" fill="#165B2A"/>
+          <rect x="108" y="72" width="14" height="14" rx="3" fill="#34C759"/>
+          <rect x="126" y="72" width="14" height="14" rx="3" fill="#292E2F"/>
+          <rect x="144" y="72" width="14" height="14" rx="3" fill="#198038"/>
+          <rect x="162" y="72" width="14" height="14" rx="3" fill="#24A148"/>
+          <rect x="180" y="72" width="14" height="14" rx="3" fill="#165B2A"/>
+          <rect x="198" y="72" width="14" height="14" rx="3" fill="#24A148"/>
+        </g>
+      </g>
+
+      <!-- Secondary 2x2 Orbital Card below -->
+      <g transform="translate(296, 198)">
+        <rect x="0" y="0" width="122" height="74" rx="16" fill="#222627" stroke="#292E2D"/>
+        <circle cx="34" cy="37" r="18" fill="none" stroke="#292E2D" stroke-width="3"/>
+        <path d="M34 19 A18 18 0 1 1 19 47" fill="none" stroke="#C5F36A" stroke-width="3" stroke-linecap="round"/>
+        <text x="64" y="34" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" fill="#F2F4F3">84%</text>
+        <text x="64" y="51" font-family="Inter, sans-serif" font-size="10.5" fill="#A1AAA6">battery</text>
+      </g>
+
+      <!-- Binder Budget Pill below -->
+      <g transform="translate(430, 198)">
+        <rect x="0" y="0" width="124" height="74" rx="16" fill="#141617" stroke="#292E2D"/>
+        <text x="14" y="29" font-family="'JetBrains Mono', monospace" font-size="10" fill="#A1AAA6">BINDER IPC</text>
+        <text x="14" y="50" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" fill="#C5F36A">RGB_565</text>
+      </g>
+    </g>
+  </g>
+</svg>

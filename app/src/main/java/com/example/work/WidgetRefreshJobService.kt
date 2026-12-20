@@ -9,10 +9,8 @@ import android.content.Context
 import com.example.WidgetLabApp
 import com.example.net.GithubFetcher
 import com.example.widget.WidgetFrameUpdater
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -20,14 +18,16 @@ import kotlinx.coroutines.launch
  * Enforces network constraint and updates home screen widgets only when data changes (Section 7.3).
  */
 class WidgetRefreshJobService : JobService() {
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var activeJob: Job? = null
 
     override fun onStartJob(params: JobParameters?): Boolean {
         val app = applicationContext as? WidgetLabApp ?: return false
         val repo = app.repository
         val settings = repo.loadSettings()
 
-        serviceScope.launch {
+        activeJob?.cancel()
+        activeJob = app.appScope.launch {
+            var wasCancelled = false
             try {
                 if (settings.githubUser.isNotBlank()) {
                     when (val result = GithubFetcher.fetchContributions(settings.githubUser)) {
@@ -41,20 +41,27 @@ class WidgetRefreshJobService : JobService() {
                     }
                 }
                 WidgetFrameUpdater.updateAllActiveWidgets(app)
+            } catch (ce: CancellationException) {
+                wasCancelled = true
+                throw ce
             } finally {
-                jobFinished(params, false)
+                if (!wasCancelled) {
+                    jobFinished(params, false)
+                }
             }
         }
         return true
     }
 
     override fun onStopJob(params: JobParameters?): Boolean {
-        serviceScope.cancel()
+        activeJob?.cancel()
+        activeJob = null
         return true
     }
 
     override fun onDestroy() {
-        serviceScope.cancel()
+        activeJob?.cancel()
+        activeJob = null
         super.onDestroy()
     }
 

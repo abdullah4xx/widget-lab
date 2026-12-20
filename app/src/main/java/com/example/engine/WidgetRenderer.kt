@@ -39,7 +39,7 @@ class WidgetRenderer(
         val levelGrid: Array<IntArray>, // [col][row]
     )
 
-    private val imageCache = HashMap<String, Bitmap>()
+    private val imageCache = android.util.LruCache<String, Bitmap>(24)
 
     /**
      * Renders a single deterministic frame [frameIndex] of [frameCount] into a Bitmap.
@@ -260,10 +260,12 @@ class WidgetRenderer(
 
         canvas.save()
         c.clip?.let { clip ->
-            val clipPath = Path().apply {
-                addRoundRect(RectF(clip.x, clip.y, clip.x + clip.w, clip.y + clip.h), clip.radius, clip.radius, Path.Direction.CW)
+            if (clip.w > 0f && clip.h > 0f) {
+                val clipPath = Path().apply {
+                    addRoundRect(RectF(clip.x, clip.y, clip.x + clip.w, clip.y + clip.h), clip.radius.coerceAtLeast(0f), clip.radius.coerceAtLeast(0f), Path.Direction.CW)
+                }
+                canvas.clipPath(clipPath)
             }
-            canvas.clipPath(clipPath)
         }
 
         // Grids and snakes manage their own origin coordinate directly
@@ -280,6 +282,16 @@ class WidgetRenderer(
                         val w = ExpressionResolver.resolveNumber(layer.w, spec.params, overrides, 0f)
                         val h = ExpressionResolver.resolveNumber(layer.h, spec.params, overrides, 0f)
                         (w * 0.5f) to (h * 0.5f)
+                    }
+                    is LayerSpec.Image -> {
+                        val w = ExpressionResolver.resolveNumber(layer.w, spec.params, overrides, 0f)
+                        val h = ExpressionResolver.resolveNumber(layer.h, spec.params, overrides, 0f)
+                        (w * 0.5f) to (h * 0.5f)
+                    }
+                    is LayerSpec.Line -> {
+                        val x2 = ExpressionResolver.resolveNumber(layer.x2, spec.params, overrides, 0f)
+                        val y2 = ExpressionResolver.resolveNumber(layer.y2, spec.params, overrides, 0f)
+                        (x2 * 0.5f) to (y2 * 0.5f)
                     }
                     is LayerSpec.Path -> {
                         val bounds = RectF()
@@ -458,8 +470,24 @@ class WidgetRenderer(
             typeface = if (isBold) Typeface.create(baseType, Typeface.BOLD) else baseType
         }
 
+        val isRtl = when (layer.dir) {
+            "rtl" -> true
+            "ltr" -> false
+            else -> TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(rawText, 0, rawText.length)
+        }
+
+        val resolvedAlign = when (layer.align) {
+            "center" -> Paint.Align.CENTER
+            "right" -> Paint.Align.RIGHT
+            "left" -> Paint.Align.LEFT
+            "end" -> if (isRtl) Paint.Align.LEFT else Paint.Align.RIGHT
+            else -> if (isRtl) Paint.Align.RIGHT else Paint.Align.LEFT
+        }
+        paint.textAlign = resolvedAlign
+
         val maxW = layer.maxWidth?.let { ExpressionResolver.resolveNumber(it, spec.params, overrides, 0f) }?.takeIf { it > 1f }
         var displayText = rawText
+        var clipped = false
         if (maxW != null) {
             when (layer.overflow) {
                 "shrink" -> {
@@ -472,31 +500,25 @@ class WidgetRenderer(
                     displayText = TextUtils.ellipsize(rawText, paint, maxW, TextUtils.TruncateAt.END).toString()
                 }
                 "clip" -> {
+                    val clipFm = paint.fontMetrics
+                    val clipBottom = (clipFm.descent - clipFm.ascent).coerceAtLeast(fontSize) + 2f
+                    val (clipLeft, clipRight) = when (resolvedAlign) {
+                        Paint.Align.CENTER -> (-maxW * 0.5f) to (maxW * 0.5f)
+                        Paint.Align.RIGHT -> (-maxW) to 0f
+                        Paint.Align.LEFT -> 0f to maxW
+                    }
                     canvas.save()
-                    canvas.clipRect(0f, -fontSize * 1.4f, maxW, fontSize * 0.6f)
+                    canvas.clipRect(clipLeft, 0f, clipRight, clipBottom)
+                    clipped = true
                 }
             }
-        }
-
-        val isRtl = when (layer.dir) {
-            "rtl" -> true
-            "ltr" -> false
-            else -> TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(displayText, 0, displayText.length)
-        }
-
-        paint.textAlign = when (layer.align) {
-            "center" -> Paint.Align.CENTER
-            "right" -> Paint.Align.RIGHT
-            "left" -> Paint.Align.LEFT
-            "end" -> if (isRtl) Paint.Align.LEFT else Paint.Align.RIGHT
-            else -> if (isRtl) Paint.Align.RIGHT else Paint.Align.LEFT
         }
 
         val fm = paint.fontMetrics
         val baseline = -fm.ascent
         canvas.drawText(displayText, 0f, baseline, paint)
 
-        if (maxW != null && layer.overflow == "clip") {
+        if (clipped) {
             canvas.restore()
         }
     }
@@ -510,15 +532,45 @@ class WidgetRenderer(
         opacity: Float,
     ) {
         val bytes = data.assets[layer.src] ?: return
-        val bmp = imageCache.getOrPut(layer.src) {
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
+        val cacheKey = "${layer.src}:${bytes.size}:${bytes.contentHashCode()}"
+        val bmp = imageCache.get(cacheKey) ?: run {
+            val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
+            imageCache.put(cacheKey, decoded)
+            decoded
         }
         val w = ExpressionResolver.resolveNumber(layer.w, spec.params, overrides, bmp.width.toFloat())
         val h = ExpressionResolver.resolveNumber(layer.h, spec.params, overrides, bmp.height.toFloat())
+        if (w <= 0f || h <= 0f || bmp.width <= 0 || bmp.height <= 0) return
+
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             alpha = (opacity * 255).toInt().coerceIn(0, 255)
         }
-        canvas.drawBitmap(bmp, null, RectF(0f, 0f, w, h), paint)
+        val bw = bmp.width.toFloat()
+        val bh = bmp.height.toFloat()
+        when (layer.fit) {
+            FitMode.STRETCH -> {
+                canvas.drawBitmap(bmp, null, RectF(0f, 0f, w, h), paint)
+            }
+            FitMode.CONTAIN -> {
+                val scale = min(w / bw, h / bh)
+                val dw = bw * scale
+                val dh = bh * scale
+                val dx = (w - dw) * 0.5f
+                val dy = (h - dh) * 0.5f
+                canvas.drawBitmap(bmp, null, RectF(dx, dy, dx + dw, dy + dh), paint)
+            }
+            FitMode.COVER -> {
+                val scale = maxOf(w / bw, h / bh)
+                val dw = bw * scale
+                val dh = bh * scale
+                val dx = (w - dw) * 0.5f
+                val dy = (h - dh) * 0.5f
+                canvas.save()
+                canvas.clipRect(0f, 0f, w, h)
+                canvas.drawBitmap(bmp, null, RectF(dx, dy, dx + dw, dy + dh), paint)
+                canvas.restore()
+            }
+        }
     }
 
     private fun drawGrid(
@@ -607,29 +659,55 @@ class WidgetRenderer(
                 )
             }
             is FillSpec.LinearGradient -> {
+                val sorted = prepareGradientStops(fill.stops, params, overrides, opacity)
+                if (sorted.first.size < 2) {
+                    paint.shader = null
+                    paint.color = sorted.first.firstOrNull() ?: Color.TRANSPARENT
+                    return
+                }
                 val rad = Math.toRadians(fill.angle.toDouble())
                 val dx = cos(rad).toFloat()
                 val dy = sin(rad).toFloat()
                 val cx = w / 2f
                 val cy = h / 2f
-                val half = (w + h) / 4f
-                val colors = fill.stops.map {
-                    ColorParser.applyAlpha(ExpressionResolver.resolveColor(it.colorRef, params, overrides, Color.BLACK), opacity)
-                }.toIntArray()
-                val positions = fill.stops.map { it.offset }.toFloatArray()
-                paint.shader = LinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half, colors, positions, Shader.TileMode.CLAMP)
+                val half = ((w + h) / 4f).coerceAtLeast(1f)
+                paint.shader = LinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half, sorted.first, sorted.second, Shader.TileMode.CLAMP)
             }
             is FillSpec.RadialGradient -> {
-                val colors = fill.stops.map {
-                    ColorParser.applyAlpha(ExpressionResolver.resolveColor(it.colorRef, params, overrides, Color.BLACK), opacity)
-                }.toIntArray()
-                val positions = fill.stops.map { it.offset }.toFloatArray()
-                paint.shader = RadialGradient(w / 2f, h / 2f, (maxOf(w, h) / 2f).coerceAtLeast(1f), colors, positions, Shader.TileMode.CLAMP)
+                val sorted = prepareGradientStops(fill.stops, params, overrides, opacity)
+                if (sorted.first.size < 2) {
+                    paint.shader = null
+                    paint.color = sorted.first.firstOrNull() ?: Color.TRANSPARENT
+                    return
+                }
+                paint.shader = RadialGradient(w / 2f, h / 2f, (maxOf(w, h) / 2f).coerceAtLeast(1f), sorted.first, sorted.second, Shader.TileMode.CLAMP)
             }
             null -> {
                 paint.shader = null
                 paint.color = Color.TRANSPARENT
             }
         }
+    }
+
+    private fun prepareGradientStops(
+        stops: List<GradientStop>,
+        params: Map<String, ParamDefinition>,
+        overrides: Map<String, Any>,
+        opacity: Float,
+    ): Pair<IntArray, FloatArray> {
+        val sorted = stops.sortedBy { it.offset.coerceIn(0f, 1f) }
+        val colors = IntArray(sorted.size)
+        val positions = FloatArray(sorted.size)
+        var prev = 0f
+        for (i in sorted.indices) {
+            colors[i] = ColorParser.applyAlpha(
+                ExpressionResolver.resolveColor(sorted[i].colorRef, params, overrides, Color.BLACK),
+                opacity,
+            )
+            val pos = sorted[i].offset.coerceIn(0f, 1f).coerceAtLeast(prev)
+            positions[i] = pos
+            prev = pos
+        }
+        return colors to positions
     }
 }

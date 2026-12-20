@@ -18,7 +18,8 @@ import kotlinx.coroutines.launch
 class WidgetLabProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pending = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        val scope = (context.applicationContext as? WidgetLabApp)?.appScope ?: CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        scope.launch {
             try {
                 for (id in appWidgetIds) {
                     WidgetFrameUpdater.updateWidget(context, appWidgetManager, id)
@@ -36,7 +37,8 @@ class WidgetLabProvider : AppWidgetProvider() {
         newOptions: Bundle,
     ) {
         val pending = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        val scope = (context.applicationContext as? WidgetLabApp)?.appScope ?: CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        scope.launch {
             try {
                 WidgetFrameUpdater.updateWidget(context, appWidgetManager, appWidgetId)
             } finally {
@@ -63,9 +65,9 @@ class WidgetLabProvider : AppWidgetProvider() {
                 app.repository.bindAppWidget(pinnedWidgetId, pinnedSpecId)
             }
 
-            val targetId = intent.getIntExtra(WidgetFrameUpdater.EXTRA_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+            val targetId = intent.getIntExtra(WidgetFrameUpdater.EXTRA_WIDGET_ID, pinnedWidgetId)
             val pending = goAsync()
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            app.appScope.launch {
                 try {
                     val user = app.repository.loadSettings().githubUser
                     if (user.isNotBlank()) {

@@ -6,12 +6,17 @@ import androidx.core.content.res.ResourcesCompat
 import com.example.data.WidgetRepository
 import com.example.engine.WidgetRenderer
 import com.example.work.WidgetRefreshJobService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Application entry point for Widget Lab.
  * Seeds built-in validated specs, loads bundled Arabic/Mono fonts, and schedules background refresh.
  */
 class WidgetLabApp : Application() {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     lateinit var repository: WidgetRepository
         private set
 
@@ -27,7 +32,9 @@ class WidgetLabApp : Application() {
         repository.ensureSeeded()
 
         arabicTypeface = try {
-            ResourcesCompat.getFont(this, R.font.cairo) ?: Typeface.DEFAULT
+            ResourcesCompat.getFont(this, R.font.ibm_plex_sans_arabic)
+                ?: ResourcesCompat.getFont(this, R.font.cairo)
+                ?: Typeface.DEFAULT
         } catch (_: Exception) {
             Typeface.DEFAULT
         }

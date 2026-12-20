@@ -2,9 +2,7 @@ package com.example.ui.components
 
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -23,10 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -54,7 +48,12 @@ import com.example.engine.ExpressionResolver
 import com.example.engine.LayerSpec
 import com.example.engine.WidgetRuntimeData
 import com.example.engine.WidgetSpec
-import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.design.colors.ObsidianColors
+import com.example.ui.design.components.ObsidianProgressIndicator
+import com.example.ui.design.motion.ObsidianMotion
+import com.example.ui.design.shapes.ObsidianShapes
+import com.example.ui.design.spacing.ObsidianSpacing
+import com.example.ui.design.typography.ObsidianTypography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -67,8 +66,7 @@ enum class WallpaperBackdrop(val labelAr: String) {
 }
 
 /**
- * Clean flat matte preview stage (zero purple, zero spectrum gradients) so users can accurately
- * judge widget transparency, corner radius, and motion timing.
+ * Architectural matte preview container used in Studio, Editor, and Import screens.
  */
 @Composable
 fun WallpaperPreviewStage(
@@ -82,27 +80,29 @@ fun WallpaperPreviewStage(
     isPlaying: Boolean = true,
     manualFrameIndex: Int? = null,
     showBackdropSelector: Boolean = true,
+    maxRenderWidthPx: Int = 760,
+    compactPadding: Boolean = false,
 ) {
     val stageBg by animateColorAsState(
         targetValue = when (backdrop) {
-            WallpaperBackdrop.GRID -> Color(0xFF181818)
-            WallpaperBackdrop.DARK -> Color(0xFF101010)
-            WallpaperBackdrop.SLATE -> Color(0xFF2A2A2A)
-            WallpaperBackdrop.LIGHT -> Color(0xFFEDEDED)
+            WallpaperBackdrop.GRID -> ObsidianColors.PrimarySurface
+            WallpaperBackdrop.DARK -> ObsidianColors.MainBackground
+            WallpaperBackdrop.SLATE -> ObsidianColors.SecondarySurface
+            WallpaperBackdrop.LIGHT -> Color(0xFFE7EAE8)
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "wp_bg",
+        animationSpec = ObsidianMotion.stateSpec(),
+        label = "stage_bg",
     )
     val isLightStage = backdrop == WallpaperBackdrop.LIGHT
-    val chromeBg = if (isLightStage) Color.Black.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.30f)
-    val chromeFg = if (isLightStage) Color(0xFF1A1A1A) else Color(0xFFEAEAEA)
-    val chromeMuted = if (isLightStage) Color(0xFF5C5C5C) else Color(0xFF9E9E9E)
-    val indicatorColor = if (isLightStage) Color(0xFF1C1C1C) else Color(0xFFE8E8E8)
-    val borderStroke = if (isLightStage) Color(0xFFD6D6D6) else Color(0xFF2E2E2E)
+    val chromeBg = if (isLightStage) Color.Black.copy(alpha = 0.08f) else ObsidianColors.MainBackground.copy(alpha = 0.72f)
+    val chromeFg = if (isLightStage) Color(0xFF141617) else ObsidianColors.PrimaryText
+    val chromeMuted = if (isLightStage) Color(0xFF565D5A) else ObsidianColors.MutedText
+    val dotActive = if (isLightStage) Color(0xFF141617) else ObsidianColors.Accent
+    val borderStroke = if (isLightStage) Color(0xFFD0D5D2) else ObsidianColors.Divider
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = ObsidianShapes.previewContainer,
         color = stageBg,
         border = BorderStroke(1.dp, borderStroke),
     ) {
@@ -110,14 +110,14 @@ fun WallpaperPreviewStage(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(stageBg)
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(if (compactPadding) ObsidianSpacing.sm else ObsidianSpacing.md),
         ) {
-            // Crisp flat architectural pattern so transparency is immediately visible
+            // Architectural backdrop pattern for accurate transparency inspection
             Canvas(modifier = Modifier.matchParentSize()) {
                 when (backdrop) {
                     WallpaperBackdrop.GRID -> {
                         val cell = 16.dp.toPx()
-                        val altColor = Color(0xFF222222)
+                        val altColor = ObsidianColors.SecondarySurface
                         var x = 0f
                         var row = 0
                         while (x < size.width) {
@@ -138,9 +138,9 @@ fun WallpaperPreviewStage(
                     }
                     WallpaperBackdrop.DARK, WallpaperBackdrop.SLATE, WallpaperBackdrop.LIGHT -> {
                         val dotColor = if (isLightStage) {
-                            Color.Black.copy(alpha = 0.09f)
+                            Color.Black.copy(alpha = 0.08f)
                         } else {
-                            Color.White.copy(alpha = 0.07f)
+                            Color.White.copy(alpha = 0.06f)
                         }
                         val step = 18.dp.toPx()
                         var x = 10.dp.toPx()
@@ -159,7 +159,7 @@ fun WallpaperPreviewStage(
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.sm),
             ) {
                 if (showBackdropSelector) {
                     Row(
@@ -168,15 +168,12 @@ fun WallpaperPreviewStage(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Surface(
-                            shape = CircleShape,
+                            shape = ObsidianShapes.chip,
                             color = chromeBg,
-                            border = BorderStroke(
-                                1.dp,
-                                if (isLightStage) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.08f),
-                            ),
+                            border = BorderStroke(1.dp, borderStroke),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = ObsidianSpacing.xs, vertical = ObsidianSpacing.xxs),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
@@ -185,52 +182,55 @@ fun WallpaperPreviewStage(
                                         modifier = Modifier
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(indicatorColor),
+                                            .background(dotActive),
                                     )
                                 }
                                 Text(
                                     text = "${spec.size.cols}×${spec.size.rows} · ${spec.animation.fps}fps",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                                    style = ObsidianTypography.monoMetric,
                                     color = chromeFg,
                                 )
                             }
                         }
 
                         Surface(
-                            shape = CircleShape,
+                            shape = ObsidianShapes.chip,
                             color = chromeBg,
+                            border = BorderStroke(1.dp, borderStroke),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                                modifier = Modifier.padding(horizontal = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 WallpaperBackdrop.entries.forEach { mode ->
                                     val selected = mode == backdrop
                                     val pillBg by animateColorAsState(
                                         targetValue = if (selected) {
-                                            if (isLightStage) Color.White else Color.White.copy(alpha = 0.16f)
+                                            if (isLightStage) Color.White else ObsidianColors.ElevatedSurface
                                         } else {
                                             Color.Transparent
                                         },
+                                        animationSpec = ObsidianMotion.stateSpec(),
                                         label = "wp_pill",
                                     )
                                     Box(
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
-                                            .clip(CircleShape)
+                                            .clip(ObsidianShapes.chip)
                                             .clickable { onBackdropChange(mode) },
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Surface(
-                                            shape = CircleShape,
+                                            shape = ObsidianShapes.chip,
                                             color = pillBg,
                                         ) {
                                             Text(
                                                 text = mode.labelAr,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (selected) chromeFg else chromeMuted,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                                style = ObsidianTypography.micro,
+                                                color = if (selected) {
+                                                    if (isLightStage) chromeFg else ObsidianColors.Accent
+                                                } else chromeMuted,
+                                                modifier = Modifier.padding(horizontal = ObsidianSpacing.xs, vertical = ObsidianSpacing.xxs),
                                             )
                                         }
                                     }
@@ -241,7 +241,7 @@ fun WallpaperPreviewStage(
                 }
 
                 val previewMod = if (spec.size.cols <= 2) {
-                    Modifier.widthIn(max = 212.dp)
+                    Modifier.widthIn(max = 220.dp)
                 } else {
                     Modifier.fillMaxWidth()
                 }
@@ -252,11 +252,81 @@ fun WallpaperPreviewStage(
                     maxFrames = maxFrames,
                     isPlaying = isPlaying,
                     manualFrameIndex = manualFrameIndex,
-                    maxRenderWidthPx = 760,
+                    maxRenderWidthPx = maxRenderWidthPx,
                     isLightStage = isLightStage,
                     modifier = previewMod,
                 )
             }
+        }
+    }
+}
+
+/**
+ * Lightweight single-frame or animated thumbnail preview for Studio library grid cards.
+ */
+@Composable
+fun WidgetThumbnailPreview(
+    spec: WidgetSpec,
+    overrides: Map<String, Any>,
+    runtimeData: WidgetRuntimeData,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as WidgetLabApp }
+    val renderer = remember(app) { app.createRenderer() }
+
+    val ratio = (spec.canvas.w / spec.canvas.h.coerceAtLeast(1f)).coerceIn(0.65f, 3.0f)
+    val renderW = 420
+    val renderH = (renderW / ratio).toInt().coerceIn(110, 360)
+
+    var bitmap by remember(spec, overrides, runtimeData) { mutableStateOf<Bitmap?>(null) }
+
+    LaunchedEffect(spec, overrides, runtimeData) {
+        bitmap = withContext(Dispatchers.Default) {
+            renderer.renderFrameAtProgress(spec, overrides, runtimeData, renderW, renderH, 0.25f)
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(ratio)
+            .clip(ObsidianShapes.card)
+            .background(ObsidianColors.MainBackground)
+            .padding(ObsidianSpacing.xs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val cell = 12.dp.toPx()
+            var x = 0f
+            var row = 0
+            while (x < size.width) {
+                var y = 0f
+                var col = 0
+                while (y < size.height) {
+                    if ((row + col) % 2 == 0) {
+                        drawRect(
+                            color = ObsidianColors.PrimarySurface,
+                            topLeft = Offset(x, y),
+                            size = Size(cell, cell),
+                        )
+                    }
+                    y += cell; col++
+                }
+                x += cell; row++
+            }
+        }
+
+        val currentBmp = bitmap
+        if (currentBmp != null && !currentBmp.isRecycled) {
+            Image(
+                bitmap = currentBmp.asImageBitmap(),
+                contentDescription = spec.name,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+            )
+        } else {
+            ObsidianProgressIndicator(circular = true)
         }
     }
 }
@@ -297,9 +367,12 @@ fun WidgetPreviewSurface(
 
     val displayIndex = (manualFrameIndex ?: currentFrame).coerceIn(0, (totalFrames - 1).coerceAtLeast(0))
 
-    // Continuous ultra-smooth preview for snake widgets (single bitmap in RAM at a time)
     LaunchedEffect(hasSnake, isPlaying, manualFrameIndex, spec, overrides, runtimeData, renderW, renderH) {
-        if (!hasSnake) return@LaunchedEffect
+        if (!hasSnake) {
+            liveBitmap = null
+            return@LaunchedEffect
+        }
+        bufferedFrames = emptyList()
         if (manualFrameIndex != null) {
             val manualProgress = if (totalFrames <= 1) 0f else (manualFrameIndex.toFloat() / totalFrames.toFloat()).coerceIn(0f, 1f)
             val bmp = withContext(Dispatchers.Default) {
@@ -325,7 +398,6 @@ fun WidgetPreviewSurface(
         }
     }
 
-    // Standard buffered frame playback for non-snake widgets
     LaunchedEffect(hasSnake, isPlaying, manualFrameIndex, totalFrames, effectiveFps) {
         if (!hasSnake && isPlaying && manualFrameIndex == null && totalFrames > 1) {
             val frameDelayMs = (1000L / effectiveFps).coerceIn(60L, 1000L)
@@ -337,7 +409,10 @@ fun WidgetPreviewSurface(
     }
 
     LaunchedEffect(hasSnake, spec, overrides, runtimeData, totalFrames, renderW, renderH) {
-        if (hasSnake) return@LaunchedEffect
+        if (hasSnake) {
+            bufferedFrames = emptyList()
+            return@LaunchedEffect
+        }
         val first = withContext(Dispatchers.Default) {
             renderer.renderFrame(spec, overrides, runtimeData, renderW, renderH, 0, totalFrames)
         }
@@ -380,7 +455,7 @@ fun WidgetPreviewSurface(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(ObsidianSpacing.xs),
     ) {
         Box(
             modifier = Modifier
@@ -401,9 +476,7 @@ fun WidgetPreviewSurface(
                     contentScale = ContentScale.Fit,
                 )
             } else {
-                CircularProgressIndicator(
-                    color = if (isLightStage) Color(0xFF1C1C1C) else Color(0xFFE8E8E8),
-                )
+                ObsidianProgressIndicator(circular = true)
             }
         }
 
@@ -414,14 +487,14 @@ fun WidgetPreviewSurface(
                     .height(3.dp)
                     .align(Alignment.CenterHorizontally)
                     .clip(CircleShape)
-                    .background(if (isLightStage) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                    .background(if (isLightStage) Color.Black.copy(alpha = 0.14f) else ObsidianColors.InteractiveSurface),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progressAnim)
                         .height(3.dp)
                         .clip(CircleShape)
-                        .background(if (isLightStage) Color(0xFF1C1C1C) else Color(0xFFE8E8E8)),
+                        .background(if (isLightStage) Color(0xFF141617) else ObsidianColors.Accent),
                 )
             }
         }
