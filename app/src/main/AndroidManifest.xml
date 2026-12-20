@@ -53,7 +53,7 @@
             android:label="@string/widget_provider_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.aistudio.widgetlab.krtmpx.ACTION_REFRESH_WIDGET" />
+                <action android:name="com.widget.lab.ACTION_REFRESH_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
